@@ -61,6 +61,8 @@ function copyAssets() {
   for (const file of files) {
     fs.copyFileSync(path.join(ROOT, "src", file), path.join(DIST, "assets", file));
   }
+  // 브라우저·검색로봇이 기본으로 요청하는 /favicon.ico (없으면 404 페이지가 소프트 404로 잡힘)
+  fs.copyFileSync(path.join(ROOT, "src", "favicon.ico"), path.join(DIST, "favicon.ico"));
 }
 
 function negWon(value) {
