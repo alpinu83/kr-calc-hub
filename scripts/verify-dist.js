@@ -68,6 +68,7 @@ function verify() {
     "year-end-tax/monthly-rent/index.html",
     "year-end-tax/child-credit/index.html",
     "year-end-tax/medical-deduction/index.html",
+    "year-end-tax/education-deduction/index.html",
     "salary/2026-vs-2025/index.html",
     "salary/compare-5000-manwon/index.html",
     "couple-tax/index.html",
@@ -157,10 +158,22 @@ function verify() {
   assert(sitemap.includes(`<loc>${BASE_URL}/about/</loc>`), "Sitemap missing /about/");
   assert(sitemap.includes(`<loc>${BASE_URL}/privacy/</loc>`), "Sitemap missing /privacy/");
   assert(
+    sitemap.includes(`<loc>${BASE_URL}/year-end-tax/education-deduction/</loc>`),
+    "Sitemap missing /year-end-tax/education-deduction/"
+  );
+  assert(
     sitemap.includes(`<loc>${BASE_URL}/weekly-holiday/2027-minimum-wage/</loc>`),
     "Sitemap missing /weekly-holiday/2027-minimum-wage/"
   );
+  const lastmodMatch = sitemap.match(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/);
+  assert(lastmodMatch && lastmodMatch[1] >= "2026-12-02", `Expected fresh sitemap lastmod >= 2026-12-02, got ${lastmodMatch && lastmodMatch[1]}`);
   assert(!sitemap.includes("404.html"), "Sitemap must not include 404.html");
+
+  const yeIndexHtml = fs.readFileSync(path.join(DIST, "year-end-tax/index.html"), "utf8");
+  assert(yeIndexHtml.includes('id="ye-dday"'), "Missing D-day badge on /year-end-tax/");
+  assert(yeIndexHtml.includes("/year-end-tax/education-deduction/"), "Missing education-deduction internal link on /year-end-tax/");
+  const rentHtml = fs.readFileSync(path.join(DIST, "year-end-tax/monthly-rent/index.html"), "utf8");
+  assert(rentHtml.includes("주말부부") && rentHtml.includes("1,400만"), "Missing weekend-couple and 2027 1,400만 reference note on /year-end-tax/monthly-rent/");
 
   const rss = fs.readFileSync(path.join(DIST, "rss.xml"), "utf8");
   assert(rss.includes("<rss version=\"2.0\""), "Invalid rss.xml header");

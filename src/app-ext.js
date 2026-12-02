@@ -9,6 +9,15 @@
 
   // 10. 연말정산 환급액 계산기
   function initYearEndTax() {
+    const ddayEl = $("ye-dday");
+    if (ddayEl) {
+      const deadStr = ddayEl.getAttribute("data-deadline") || "2026-12-31";
+      const kstToday = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+      const diff = Math.round((Date.parse(deadStr + "T00:00:00Z") - Date.parse(kstToday + "T00:00:00Z")) / 86400000);
+      if (diff > 0) ddayEl.textContent = "2026 공제 마감 D-" + diff + " (12/31)";
+      else if (diff === 0) ddayEl.textContent = "2026 공제 마감 D-Day (오늘 12/31)";
+      else ddayEl.textContent = "2026 귀속 연말정산 간소화·신고 기간";
+    }
     if (!$("ye-gross")) return;
     const fields = [
       { param: "gross", id: "ye-gross" },
