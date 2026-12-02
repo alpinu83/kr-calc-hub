@@ -21,6 +21,8 @@ const BASE_PATH = (() => {
   }
 })();
 const GENERATED_URLS = [];
+const BUILD_DATE_KST = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+const SITEMAP_LASTMOD = String(DATA.updatedAt || "") >= BUILD_DATE_KST ? DATA.updatedAt : BUILD_DATE_KST;
 
 const RELATION_LABELS = {
   spouse: "배우자",
@@ -321,11 +323,23 @@ function renderLayout({
       "@context": "https://schema.org",
       "@type": "WebApplication",
       name: title,
+      description,
       url: canonical,
+      dateModified: SITEMAP_LASTMOD,
       applicationCategory: "FinanceApplication",
       operatingSystem: "All",
       inLanguage: "ko-KR",
       offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description,
+      url: canonical,
+      dateModified: SITEMAP_LASTMOD,
+      inLanguage: "ko-KR",
+      isPartOf: { "@type": "WebSite", name: DATA.siteName, url: `${BASE_URL}/` }
     }
   ];
 
@@ -2777,6 +2791,9 @@ function buildHomePage() {
           <div class="link-matrix">
             <a class="matrix-pill" href="/year-end-tax/">2026 연말정산 환급액</a>
             <a class="matrix-pill" href="/year-end-tax/checklist/">12월 막판 절세 체크리스트</a>
+            <a class="matrix-pill" href="/year-end-tax/education-deduction/">2026 교육비 공제 (예체능·대학생)</a>
+            <a class="matrix-pill" href="/year-end-tax/monthly-rent/">2026 월세 공제 (주말부부 포함)</a>
+            <a class="matrix-pill" href="/year-end-tax/child-credit/">2026 자녀세액공제 (25·55만)</a>
             <a class="matrix-pill" href="/couple-tax/">맞벌이 부부 최적 몰아주기</a>
             <a class="matrix-pill" href="/salary/2026-vs-2025/">2026 vs 2025·2027 실수령액 비교</a>
             <a class="matrix-pill" href="/salary/5000-manwon/">연봉 5,000만 원 실수령액</a>
@@ -3152,7 +3169,7 @@ function writeSeoFiles() {
 ${GENERATED_URLS.map(
   (u) => `  <url>
     <loc>${escapeHtml(u.loc)}</loc>
-    <lastmod>${DATA.updatedAt}</lastmod>
+    <lastmod>${SITEMAP_LASTMOD}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>${u.priority}</priority>
   </url>`
@@ -3161,7 +3178,7 @@ ${GENERATED_URLS.map(
 `;
   fs.writeFileSync(path.join(DIST, "sitemap.xml"), sitemapXml, "utf8");
 
-  const pubDate = new Date(`${DATA.updatedAt}T00:00:00Z`).toUTCString();
+  const pubDate = new Date(`${SITEMAP_LASTMOD}T00:00:00Z`).toUTCString();
   const rssItems = [...GENERATED_URLS]
     .sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0))
     .slice(0, 80);
@@ -3215,13 +3232,13 @@ Sitemap: ${BASE_URL}/sitemap.xml
 
 > 2026년 대한민국 현행 세법·지방세법·4대보험 고시 기준 무료 한국 세금·금융·근로 실수령 계산기 20종 및 절세 가이드 허브입니다. 모든 계산은 브라우저에서 즉시 실행되며 서버에 개인정보를 저장하지 않습니다.
 
-- 최종 법령 대조일: ${DATA.updatedAt}
+- 최종 법령 대조일: ${SITEMAP_LASTMOD}
 - 사이트맵: ${BASE_URL}/sitemap.xml
 - RSS 피드: ${BASE_URL}/rss.xml
 
 ## 근로 · 연말정산 · 급여 계산기 (7종)
 - [2026 연봉 실수령액 계산기](${BASE_URL}/salary/): 국민연금 4.75%·건강보험 3.595%·장기요양 13.14%·고용보험 0.9%·2026 간이세액표 원표 적용
-- [2026 연말정산 환급액 계산기](${BASE_URL}/year-end-tax/): 신용·체크카드 2026 자녀 추가한도(최대 400만), 자녀세액공제(25·30·40만), 월세 공제(총급여 8,000만 이하 1,000만 한도), 특별공제 vs 표준세액공제(13만) 자동 비교
+- [2026 연말정산 환급액 계산기](${BASE_URL}/year-end-tax/): 신용·체크카드 2026 자녀 추가한도(최대 400만), 자녀세액공제(25·30·40만), 초등 1·2학년 예체능 학원비·대학생 교육비(소득요건 폐지), 주말부부 월세 공제(총급여 8,000만 이하 1,000만 한도), 특별공제 vs 표준세액공제(13만) 자동 비교
 - [2026 맞벌이 부부 연말정산 절세 계산기](${BASE_URL}/couple-tax/): 부양가족 귀속 원칙 준수, 부부 합산 세액 최소 조합 자동 탐색
 - [2026 퇴직금 · 퇴직소득세 계산기](${BASE_URL}/severance/): 1일 평균임금·근속연수공제·환산급여공제·IRP 과세이연
 - [2026 실업급여 계산기](${BASE_URL}/unemployment/): 1일 상한액 68,100원·하한액 66,048원(2026 최저임금 10,320원 기준)
@@ -3249,7 +3266,8 @@ Sitemap: ${BASE_URL}/sitemap.xml
 
 ## 절세 가이드 & 시즌 핵심 비교표
 - [2026 vs 2025·2027 연봉 실수령액 비교표](${BASE_URL}/salary/2026-vs-2025/): 국민연금 4.5%→4.75%→5.0%, 건강보험 7.19%, 장기요양 인상에 따른 연봉별 월 실수령액 변화 비교
-- [2026 연말정산 12월 막판 절세 체크리스트](${BASE_URL}/year-end-tax/checklist/): 신용·체크카드 25% 황금비율, 연금저축·IRP 900만, 월세·자녀·의료비 공제별 실제 환급액 비교
+- [2026 연말정산 12월 막판 절세 체크리스트](${BASE_URL}/year-end-tax/checklist/): 신용·체크카드 25% 황금비율, 연금저축·IRP 900만, 월세·자녀·의료비·교육비 공제별 실제 환급액 비교
+- [2026 연말정산 교육비 세액공제 (예체능 학원비·대학생)](${BASE_URL}/year-end-tax/education-deduction/): 초등 1·2학년 예체능 학원비 15%(연 300만 한도), 대학생 자녀 교육비 소득요건 폐지(연 900만 한도) 환급액 비교
 - [자동차세 1월 연납 할인 총정리](${BASE_URL}/car-tax/january-prepay/): 1월 16~31일 신청 실효 4.58% 할인, 1,000cc 경차~3,500cc 대형·전기차·11인승 승합차 절약액 비교
 - [2026 하이브리드 자동차세 · 취득세](${BASE_URL}/car-tax/hybrid/): 1.6·2.0·2.5 HEV 배기량 과세 비교 및 2026년 취득세 7% 과세 안내
 - [2026 세금별 절세 꿀팁 80선](${BASE_URL}/tips/): 20개 분야별 실전 절세 체크리스트
@@ -3284,6 +3302,7 @@ function main() {
   buildGiftTaxPages();
   buildExtendedPages({
     DATA,
+    SITEMAP_LASTMOD,
     Calc,
     negWon,
     writePage,

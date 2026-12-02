@@ -3,6 +3,7 @@
 module.exports = function buildExtendedPages(ctx) {
   const {
     DATA,
+    SITEMAP_LASTMOD,
     Calc,
     negWon,
     writePage,
@@ -22,6 +23,18 @@ module.exports = function buildExtendedPages(ctx) {
 
   /* 10. 연말정산 환급액 계산기 */
   function buildYearEndTaxPages() {
+    const buildDateStr = SITEMAP_LASTMOD || DATA.updatedAt || "2026-12-02";
+    const calcDdayLabel = (isoDate) => {
+      const baseMs = Date.parse(`${isoDate}T00:00:00Z`);
+      const deadMs = Date.parse("2026-12-31T00:00:00Z");
+      const diff = Math.round((deadMs - baseMs) / 86400000);
+      if (diff > 0) return `2026 공제 마감 D-${diff} (12/31)`;
+      if (diff === 0) return "2026 공제 마감 D-Day (오늘 12/31)";
+      return "2026 귀속 연말정산 간소화·신고 기간";
+    };
+    const renderDdayBadge = () =>
+      `<span class="meta-tag" id="ye-dday" data-deadline="2026-12-31">${calcDdayLabel(buildDateStr)}</span>`;
+
     function renderWidget(defaultGrossManwon) {
       const res = Calc.calcYearEndTax({
         gross: defaultGrossManwon * 10000,
@@ -71,12 +84,12 @@ module.exports = function buildExtendedPages(ctx) {
                 <div class="input-wrap"><input id="ye-pension" type="number" min="0" max="900" step="50" value="300" /><span class="input-unit">만 원</span></div>
               </div>
               <div class="field">
-                <label for="ye-rent">연간 월세 지출액</label>
+                <label for="ye-rent">연간 월세 지출액 (주말부부 합산 1,000만 한도)</label>
                 <div class="input-wrap"><input id="ye-rent" type="number" min="0" step="60" value="0" /><span class="input-unit">만 원</span></div>
               </div>
             </div>
             <details class="calc-details">
-              <summary>기납부세액 · 의료비 · 교육비 · 기부금 추가 입력</summary>
+              <summary>기납부세액 · 의료비 · 교육비(초1·2 예체능·대학생) · 기부금 추가 입력</summary>
               <div class="field">
                 <label for="ye-prepaid">기납부세액 (비워두면 간이세액표 100% 자동 추정)</label>
                 <div class="input-wrap"><input id="ye-prepaid" type="number" min="0" step="10" value="" placeholder="자동 추정" /><span class="input-unit">만 원</span></div>
@@ -87,7 +100,7 @@ module.exports = function buildExtendedPages(ctx) {
                   <div class="input-wrap"><input id="ye-medical" type="number" min="0" step="50" value="0" /><span class="input-unit">만 원</span></div>
                 </div>
                 <div class="field">
-                  <label for="ye-education">교육비 지출액</label>
+                  <label for="ye-education">교육비 지출액 (초1·2 예체능·대학생 포함)</label>
                   <div class="input-wrap"><input id="ye-education" type="number" min="0" step="50" value="0" /><span class="input-unit">만 원</span></div>
                 </div>
               </div>
@@ -96,7 +109,7 @@ module.exports = function buildExtendedPages(ctx) {
                 <div class="input-wrap"><input id="ye-donation" type="number" min="0" step="10" value="0" /><span class="input-unit">만 원</span></div>
               </div>
             </details>
-            <p class="calc-note">2026년 종합소득세 8단계 세율(6~45%), 자녀세액공제(9세 이상·2016년 이전 출생, 25·30·40만 원), 월세 공제(총급여 8,000만 이하 연 1,000만 한도), 특별공제 vs 표준세액공제(13만 원) 유리 선택을 자동 반영합니다.</p>
+            <p class="calc-note">2026년 귀속 확정 세법 기준: 종합소득세 8단계 세율(6~45%), 자녀세액공제(만 9세 이상·2016년 이전 출생, 25·30·40만 원), 신용카드 자녀당 +50만 원 추가한도, 초등 1·2학년 예체능 학원비 15%·대학생 교육비 소득요건 폐지, 주말부부 월세 각자 공제(총급여 8,000만 이하·현행 연 1,000만 한도), 특별공제 vs 표준세액공제(13만 원) 유리 선택을 자동 반영합니다. ※ 2026.11.30 국회 재정경제기획위원회(재경위) 통과 월세 1,400만 원 상향안은 2027.1.1 이후 지급 월세분부터 적용 예정(본회의 의결 필요)으로 2026 계산식에는 미반영됩니다.</p>
           </div>
           <div class="sheet receipt">
             <h2 class="sheet-title">연말정산 환급액 산출</h2>
@@ -123,14 +136,41 @@ module.exports = function buildExtendedPages(ctx) {
       `;
     }
 
+    const renderYearEnd2026CompareTable = () => `
+      ${renderCompareTable({
+        title: "2026년 귀속 연말정산 확정 세법 개정 비교표",
+        subtitle: "2026년 귀속 연말정산(2027년 1~2월 신고)에 확정 적용되는 주요 개정 5건입니다. 2027년 적용 예정 입법안은 계산식에서 분리해 하단에 별도 안내합니다.",
+        headers: [
+          { label: "공제 항목" },
+          { label: "기존 (2025 귀속)" },
+          { label: "2026 귀속 확정" },
+          { label: "절세·적용 포인트" }
+        ],
+        rows: [
+          { current: false, cells: ["자녀세액공제", "만 8세 이상 (25·30·40만)", "만 9세 이상 (2016년 이전 출생, 25·30·40만)", "아동수당 9세 미만 확대에 따른 중복 조정"] },
+          { current: false, cells: ["신용카드 공제한도", "기본 300만 (7천만 초과 250만)", "자녀당 +50만 (최대 400만 / 초과 +25만 최대 300만)", "총급여 25% 초과 후 체크카드 병행 유리"] },
+          { current: true, cells: ["초등 1·2학년 예체능 학원비", "미취학 아동 학원비만 15% 공제", "초등 1·2학년(만 9세 미만) 예체능 학원비 15% 신설", "초·중·고 교육비 합산 연 300만 한도"] },
+          { current: true, cells: ["대학생 교육비 공제", "자녀 연 소득금액 100만 이하 요건", "대학생 자녀 교육비 소득요건 폐지 (15%)", "연 900만 한도 (기본공제는 소득요건 유지)"] },
+          { current: false, cells: ["주말부부 월세 공제", "세대주 1인 기준 적용", "총급여 8,000만 이하 주말부부 각자 공제 허용", "부부 합산 연 1,000만 원 한도 (15~17%)"] }
+        ]
+      })}
+      <section class="section-block">
+        <p class="calc-note"><strong>참고 안내 (2026 계산식 미반영):</strong> 2026년 11월 30일 국회 재정경제기획위원회(재경위)를 통과한 <strong>월세 세액공제 한도 1,400만 원 상향안</strong>은 본회의 의결을 거쳐 <strong>2027년 1월 1일 이후 지급하는 월세분부터 적용 예정</strong>입니다. 본 계산기의 2026년 귀속 환급액 산출에는 현행 <strong>연 1,000만 원 한도</strong>를 그대로 적용합니다.</p>
+      </section>
+    `;
+
     const faqs = [
       {
         q: "연말정산 환급액은 어떻게 결정되나요?",
         a: "1년 동안 월급에서 미리 뗀 세금(기납부세액)에서 각종 소득·세액공제를 반영해 확정한 최종 결정세액을 뺀 금액입니다. 기납부세액이 더 크면 환급, 적으면 추가 납부합니다."
       },
       {
-        q: "2026년 연말정산에서 크게 바뀐 공제는 무엇인가요?",
-        a: "자녀세액공제가 첫째 25만, 둘째 30만, 셋째 이상 40만 원으로 확대되었고, 월세 세액공제 대상은 총급여 8,000만 원 이하·연 1,000만 원 한도로 적용됩니다."
+        q: "2026년 귀속 연말정산에서 크게 바뀐 확정 공제는 무엇인가요?",
+        a: "만 9세 이상 자녀세액공제(25·30·40만), 신용카드 자녀당 기본한도 +50만 원(최대 400만), 초등 1·2학년 예체능 학원비 15% 공제, 대학생 교육비 소득요건 폐지, 주말부부 월세 각자 공제(합산 연 1,000만 한도)가 2026년 귀속에 확정 반영됩니다."
+      },
+      {
+        q: "월세 공제 한도 1,400만 원 상향안은 이번 2026년 연말정산에 적용되나요?",
+        a: "아니요. 2026년 11월 30일 국회 재정경제기획위원회(재경위)를 통과한 1,400만 원 상향안은 2027년 1월 1일 이후 지급하는 월세분부터 적용 예정(본회의 의결 필요)입니다. 2026년 귀속 연말정산에는 현행 연 1,000만 원 한도가 적용됩니다."
       },
       {
         q: "연말정산 결과가 추가 납부로 나오면 어떻게 줄이나요?",
@@ -149,9 +189,10 @@ module.exports = function buildExtendedPages(ctx) {
       { slug: "checklist", label: "12월 막판 절세 체크리스트" },
       { slug: "card-deduction", label: "신용·체크카드 25% 황금비율" },
       { slug: "pension-irp", label: "연금저축·IRP 최대 환급액" },
-      { slug: "monthly-rent", label: "월세 세액공제 (최대 170만)" },
+      { slug: "monthly-rent", label: "월세 공제 (주말부부·1,000만)" },
       { slug: "child-credit", label: "2026 자녀세액공제 (25·55만)" },
-      { slug: "medical-deduction", label: "의료비 세액공제 (3% 초과)" }
+      { slug: "medical-deduction", label: "의료비 세액공제 (3% 초과)" },
+      { slug: "education-deduction", label: "교육비 공제 (예체능·대학생)" }
     ];
     const topicMatrixLinks = (current) => `
       <section class="section-block">
@@ -174,8 +215,8 @@ module.exports = function buildExtendedPages(ctx) {
       "/year-end-tax/",
       renderLayout({
         routePath: "/year-end-tax/",
-        title: `${DATA.year} 연말정산 환급액 계산기 (카드·연금저축·월세·자녀공제)`,
-        description: "총급여, 부양가족, 신용·체크카드, 연금저축·IRP, 월세·의료비·교육비 공제를 반영해 2026년 연말정산 예상 환급액을 계산합니다.",
+        title: `${DATA.year} 연말정산 환급액 계산기 (카드·연금저축·월세·교육비·자녀공제)`,
+        description: "2026년 귀속 확정 세법(자녀세액공제 연령 상향, 신용카드 자녀 +50만, 초등 1·2학년 예체능 학원비·대학생 교육비, 주말부부 월세 공제)을 반영해 예상 환급액을 계산합니다.",
         activeNav: "year-end-tax",
         priority: "0.95",
         breadcrumbs: [{ label: "홈", href: "/" }, { label: "연말정산 계산기", href: "/year-end-tax/" }],
@@ -184,12 +225,14 @@ module.exports = function buildExtendedPages(ctx) {
           <header class="page-head">
             <div class="page-head-row">
               <h1>${DATA.year} 연말정산 환급액 계산기</h1>
-              <span class="meta-tag">2026 소득세법 기준</span>
+              <span class="meta-tag">2026 확정 세법 기준</span>
+              ${renderDdayBadge()}
             </div>
-            <p class="subtitle">연봉과 카드·연금저축·월세·부양가족 공제를 입력해 예상 환급액(13월의 월급)을 미리 계산합니다.</p>
+            <p class="subtitle">연봉과 카드·연금저축·월세·교육비·부양가족 공제를 입력해 2026년 귀속 예상 환급액(13월의 월급)을 미리 계산합니다.</p>
           </header>
           ${renderWidget(5000)}
           ${renderAdSlot("calcMid")}
+          ${renderYearEnd2026CompareTable()}
           ${topicMatrixLinks(null)}
           ${renderTaxTipsSection("yearEndTax")}
           ${renderAffiliateCard("yearEndTax")}
@@ -203,7 +246,7 @@ module.exports = function buildExtendedPages(ctx) {
 
     const fmtRefVal = (r) => (r.refundAmount >= 0 ? "환급 +" : "추가납부 -") + Calc.formatWon(Math.abs(r.refundAmount));
 
-    /* 연말정산 공제 항목별 시즌 롱테일 6종 */
+    /* 연말정산 공제 항목별 시즌 롱테일 7종 */
     const base5000 = Calc.calcYearEndTax({ gross: 50000000, dependents: 1 });
     const cardOnly = Calc.calcYearEndTax({ gross: 50000000, dependents: 1, creditCard: 20000000, debitCash: 0 });
     const cardMix = Calc.calcYearEndTax({ gross: 50000000, dependents: 1, creditCard: 12500000, debitCash: 7500000 });
@@ -221,15 +264,21 @@ module.exports = function buildExtendedPages(ctx) {
     const med300 = Calc.calcYearEndTax({ gross: 50000000, dependents: 1, medical: 3000000 });
     const med500 = Calc.calcYearEndTax({ gross: 50000000, dependents: 1, medical: 5000000 });
     const med800 = Calc.calcYearEndTax({ gross: 50000000, dependents: 1, medical: 8000000 });
+    const eduBase = Calc.calcYearEndTax({ gross: 60000000, dependents: 2, children: 1 });
+    const eduElem200 = Calc.calcYearEndTax({ gross: 60000000, dependents: 2, children: 1, education: 2000000 });
+    const eduElem300 = Calc.calcYearEndTax({ gross: 60000000, dependents: 2, children: 1, education: 3000000 });
+    const eduUniv600 = Calc.calcYearEndTax({ gross: 60000000, dependents: 2, children: 0, education: 6000000 });
+    const eduUniv900 = Calc.calcYearEndTax({ gross: 60000000, dependents: 2, children: 0, education: 9000000 });
 
     const topicSpecs = [
       {
         slug: "checklist",
         title: "2026 연말정산 12월 막판 절세 체크리스트 (공제별 최대 환급액)",
-        description: "12월 31일 전 연금저축·IRP, 체크카드 25% 전환, 월세·고향사랑기부금 등 연말정산 환급액을 늘리는 5가지 막판 전략과 연봉 5,000만 기준 실제 절세액을 비교합니다.",
+        description: "12월 31일 전 연금저축·IRP, 체크카드 25% 전환, 월세·교육비·고향사랑기부금 등 연말정산 환급액을 늘리는 막판 전략과 2026 확정 세법 개정 비교표를 확인합니다.",
         h1: "2026 연말정산 12월 막판 절세 체크리스트",
-        sub: "12월 31일 자정까지 실행하면 바로 환급액이 늘어나는 핵심 공제 5가지와 연봉 5,000만 원 기준 실제 절세 효과입니다.",
+        sub: "12월 31일 자정까지 실행하면 바로 환급액이 늘어나는 핵심 공제와 2026년 귀속 확정 개정 사항, 연봉 5,000만 원 기준 실제 절세 효과입니다.",
         defGross: 5000,
+        extraHtml: renderYearEnd2026CompareTable(),
         table: renderCompareTable({
           title: "연봉 5,000만 원 기준 막판 공제별 추가 절세 효과",
           subtitle: "기본 공제(4대보험·인적공제) 대비 각 항목을 추가했을 때의 결정세액 감소액(지방소득세 포함)입니다.",
@@ -308,13 +357,20 @@ module.exports = function buildExtendedPages(ctx) {
       },
       {
         slug: "monthly-rent",
-        title: "2026 월세 세액공제 계산기 (총급여 8,000만·한도 1,000만·최대 170만)",
-        description: "무주택 세대주 직장인의 2026년 월세 세액공제(총급여 5,500만 이하 17%·8,000만 이하 15%, 연 1,000만 원 한도) 환급액을 바로 계산합니다.",
-        h1: "2026 월세 세액공제 환급액 계산",
-        sub: "총급여 8,000만 원 이하 무주택 근로자는 연간 월세 최대 1,000만 원에 대해 15~17%(지방세 포함 16.5~18.7%)를 세액공제 받습니다.",
+        title: "2026 월세 세액공제 계산기 (주말부부 각자 공제·한도 1,000만·최대 170만)",
+        description: "무주택 세대주와 2026년 확대된 주말부부 각자 월세 세액공제(총급여 8,000만 이하, 연 1,000만 한도 15~17%) 환급액을 계산하고 2027 예정 1,400만 원 개정안을 구분 안내합니다.",
+        h1: "2026 월세 세액공제 환급액 계산 (주말부부 포함)",
+        sub: "총급여 8,000만 원 이하 무주택 근로자는 연간 월세 최대 1,000만 원에 대해 15~17%(지방세 포함 16.5~18.7%)를 공제받으며, 2026년 귀속부터 주말부부도 각자 월세를 공제(부부 합산 연 1,000만 원 한도)받을 수 있습니다.",
         defGross: 5000,
+        extraHtml: `
+          <section class="section-block">
+            <h2>2026 주말부부 월세 각자 공제 &amp; 2027 상향안 구분 안내</h2>
+            <p class="calc-note"><strong>2026 확정 반영 — 주말부부 각자 공제:</strong> 근무지·학업 등으로 주소지가 다른 무주택 주말부부는 총급여 8,000만 원 이하 요건을 충족할 때 세대주와 배우자가 각자 지출한 월세를 각각 공제받을 수 있습니다(단, 부부 합산 공제 한도는 현행 연 1,000만 원).</p>
+            <p class="calc-note"><strong>참고 안내 (2026 계산식 미반영):</strong> 2026년 11월 30일 국회 재정경제기획위원회(재경위)를 통과한 <strong>월세 세액공제 한도 1,400만 원 상향안</strong>은 본회의 의결을 거쳐 <strong>2027년 1월 1일 이후 지급하는 월세분부터 적용 예정</strong>입니다. 2026년 귀속 연말정산 계산에는 현행 <strong>연 1,000만 원 한도</strong>만 적용합니다.</p>
+          </section>
+        `,
         table: renderCompareTable({
-          title: "총급여 · 연간 월세별 세액공제 환급액 비교",
+          title: "총급여 · 연간 월세별 세액공제 환급액 비교 (2026 현행 1,000만 원 한도)",
           subtitle: "전입신고 완료 + 국민주택규모(85㎡) 이하 또는 기준시가 4억 원 이하 주택(주거용 오피스텔·고시원 포함) 요건을 충족해야 합니다.",
           headers: [
             { label: "구간 · 연간 월세" },
@@ -329,8 +385,9 @@ module.exports = function buildExtendedPages(ctx) {
           ]
         }),
         faqs: [
-          { q: "집주인 동의 없이도 월세 세액공제를 신청할 수 있나요?", a: "네, 임대인 동의는 필요 없습니다. 주민등록등본, 임대차계약서 사본, 계좌이체 영수증(이체확인증)을 제출하면 공제받을 수 있으며, 놓친 월세도 5년 이내 경정청구로 돌려받을 수 있습니다." },
-          { q: "월세 세액공제와 현금영수증 소득공제를 중복으로 받을 수 있나요?", a: "중복 적용은 불가합니다. 다만 총급여 8,000만 원을 초과해 월세 세액공제 대상이 안 된다면 홈택스에서 월세 현금영수증을 발급받아 신용카드 등 소득공제로 처리하는 것이 유리합니다." }
+          { q: "2026년부터 주말부부도 월세 세액공제를 각자 받을 수 있나요?", a: "네, 2026년 귀속부터 무주택 세대주와 주소지가 다른 배우자(주말부부) 모두 각각 총급여 8,000만 원 이하이고 주택 요건을 충족하면 각자 지출한 월세에 대해 공제받을 수 있습니다. 단, 부부 합산 연 1,000만 원 한도 내에서 적용됩니다." },
+          { q: "월세 한도 1,400만 원 상향안은 2026년 연말정산에 바로 적용되나요?", a: "아니요. 2026년 11월 30일 국회 재정경제기획위원회(재경위)를 통과한 월세 한도 1,400만 원 상향안은 2027년 1월 1일 이후 지급하는 월세분부터 적용 예정(본회의 의결 필요)이므로, 2026년 귀속 연말정산에는 현행 연 1,000만 원 한도가 적용됩니다." },
+          { q: "집주인 동의 없이도 월세 세액공제를 신청할 수 있나요?", a: "네, 임대인 동의는 필요 없습니다. 주민등록등본, 임대차계약서 사본, 계좌이체 영수증(이체확인증)을 제출하면 공제받을 수 있으며, 놓친 월세도 5년 이내 경정청구로 돌려받을 수 있습니다." }
         ]
       },
       {
@@ -350,9 +407,9 @@ module.exports = function buildExtendedPages(ctx) {
             { label: "예상 정산 결과", num: true }
           ],
           rows: [
-            { current: false, cells: ["자녀 1명 (부양가족 2명)", Calc.formatWon(child1.childCredit), Calc.formatWon(child1.determinedTotalTax), fmtRefVal(child1)] },
-            { current: true, cells: ["자녀 2명 (부양가족 3명)", Calc.formatWon(child2.childCredit), Calc.formatWon(child2.determinedTotalTax), fmtRefVal(child2)] },
-            { current: false, cells: ["자녀 3명 (부양가족 4명)", Calc.formatWon(child3.childCredit), Calc.formatWon(child3.determinedTotalTax), fmtRefVal(child3)] }
+            { current: false, cells: ["자녀 1명 (부양가족 2명)", Calc.formatWon(child1.childTaxCredit), Calc.formatWon(child1.determinedTotalTax), fmtRefVal(child1)] },
+            { current: true, cells: ["자녀 2명 (부양가족 3명)", Calc.formatWon(child2.childTaxCredit), Calc.formatWon(child2.determinedTotalTax), fmtRefVal(child2)] },
+            { current: false, cells: ["자녀 3명 (부양가족 4명)", Calc.formatWon(child3.childTaxCredit), Calc.formatWon(child3.determinedTotalTax), fmtRefVal(child3)] }
           ]
         }),
         faqs: [
@@ -387,6 +444,37 @@ module.exports = function buildExtendedPages(ctx) {
           { q: "맞벌이 부부는 의료비를 누구 쪽으로 몰아주는 게 유리한가요?", a: "총급여 3% 문턱을 넘겨야 공제가 시작되므로, 일반적으로 총급여가 낮은 배우자가 결제해 공제받는 편이 유리합니다. 단, 결정세액이 0원이 되지 않는 범위에서 배분해야 합니다." },
           { q: "부양가족 공제를 안 받은 배우자나 부모님 의료비도 공제되나요?", a: "의료비는 나이·소득 제한이 없어 기본공제를 받지 못하는(소득 100만 원 초과) 배우자나 부양가족을 위해 본인이 직접 지출한 의료비도 공제받을 수 있습니다. 단, 다른 배우자가 기본공제를 받은 부양가족의 의료비를 본인이 중복 공제할 수는 없습니다." }
         ]
+      },
+      {
+        slug: "education-deduction",
+        title: "2026 교육비 세액공제 계산기 (초등 1·2학년 예체능 학원비·대학생 소득요건 폐지)",
+        description: "2026년 귀속 확정 교육비 세액공제(15%, 지방세 포함 16.5%)와 새로 확대된 초등 1·2학년 예체능 학원비(연 300만 한도), 대학생 자녀 교육비 소득요건 폐지(연 900만 한도) 환급액을 계산합니다.",
+        h1: "2026 교육비 세액공제 계산 (초1·2 예체능·대학생)",
+        sub: "2026년 귀속부터 초등 1·2학년(만 9세 미만) 예체능 학원비 15% 공제가 신설(연 300만 원 한도)되고, 대학생 자녀 교육비(연 900만 원 한도)의 연 소득 100만 원 요건이 폐지되었습니다.",
+        defGross: 6000,
+        extraHtml: renderYearEnd2026CompareTable(),
+        table: renderCompareTable({
+          title: "연봉 6,000만 원 기준 2026 교육비 지출별 세액공제 비교 (15% · 지방세 포함 16.5%)",
+          subtitle: "공제 한도: 본인 전액 / 대학생 1인 연 900만 원(2026 소득요건 폐지) / 취학 전·초·중·고(초1·2 예체능 학원비 포함) 1인 연 300만 원.",
+          headers: [
+            { label: "교육비 지출 시나리오" },
+            { label: "교육비 세액공제(국세)", num: true },
+            { label: "결정세액 합계", num: true },
+            { label: "예상 정산 결과", num: true }
+          ],
+          rows: [
+            { current: false, cells: ["교육비 없음 (자녀 1명 기준)", "0원", Calc.formatWon(eduBase.determinedTotalTax), fmtRefVal(eduBase)] },
+            { current: false, cells: ["초등 1·2학년 예체능 학원비 200만 원", Calc.formatWon(eduElem200.educationCredit), Calc.formatWon(eduElem200.determinedTotalTax), fmtRefVal(eduElem200)] },
+            { current: true, cells: ["초등 1·2학년 예체능 학원비 300만 원 (한도)", Calc.formatWon(eduElem300.educationCredit), Calc.formatWon(eduElem300.determinedTotalTax), fmtRefVal(eduElem300)] },
+            { current: false, cells: ["대학생 등록금 600만 원 (소득요건 폐지)", Calc.formatWon(eduUniv600.educationCredit), Calc.formatWon(eduUniv600.determinedTotalTax), fmtRefVal(eduUniv600)] },
+            { current: false, cells: ["대학생 등록금 900만 원 (연 한도)", Calc.formatWon(eduUniv900.educationCredit), Calc.formatWon(eduUniv900.determinedTotalTax), fmtRefVal(eduUniv900)] }
+          ]
+        }),
+        faqs: [
+          { q: "초등 1·2학년 예체능 학원비는 어떤 항목이 공제되나요?", a: "2026년 귀속부터 만 9세 미만 초등학교 저학년(1·2학년)의 태권도·수영·피아노·미술 등 예체능 학원비·체육시설 수강료가 교육비 세액공제(15%, 지방세 포함 16.5%) 대상에 포함됩니다. 한도는 초·중·고 교육비와 합산해 자녀 1인당 연 300만 원입니다." },
+          { q: "알바 소득이 있는 대학생 자녀 등록금도 2026년부터 공제되나요?", a: "네, 2026년 귀속부터 대학생 자녀 교육비 세액공제(연 900만 원 한도, 15%)의 연간 소득금액 100만 원 이하 요건이 폐지되어 아르바이트·인턴 소득이 있는 대학생 자녀의 등록금도 공제받을 수 있습니다. 다만 인적공제(기본공제 150만 원)의 소득요건은 기존대로 유지됩니다." },
+          { q: "교육비 공제에서 간소화 누락 시 챙겨야 할 영수증은 무엇인가요?", a: "취학 전 아동 및 초등 1·2학년 예체능 학원비, 중·고교 교복 구입비(연 50만 원 한도), 현장체험학습비(연 30만 원 한도), 해외 유학 교육비는 홈택스 간소화에서 빠질 수 있으므로 학원·판매처 영수증을 직접 제출해야 합니다." }
+        ]
       }
     ];
 
@@ -400,7 +488,7 @@ module.exports = function buildExtendedPages(ctx) {
           title: tp.title,
           description: tp.description,
           activeNav: "year-end-tax",
-          priority: "0.8",
+          priority: "0.85",
           breadcrumbs: [
             { label: "홈", href: "/" },
             { label: "연말정산 계산기", href: "/year-end-tax/" },
@@ -412,12 +500,14 @@ module.exports = function buildExtendedPages(ctx) {
               <div class="page-head-row">
                 <h1>${tp.h1}</h1>
                 <span class="meta-tag">2026 귀속 기준</span>
+                ${renderDdayBadge()}
               </div>
               <p class="subtitle">${tp.sub}</p>
             </header>
             ${renderWidget(tp.defGross)}
             ${renderAdSlot("pseoMid")}
             ${tp.table}
+            ${tp.extraHtml || ""}
             ${topicMatrixLinks(tp.slug)}
             ${renderTaxTipsSection("yearEndTax")}
             ${renderOfficialLinks("yearEndTax")}
@@ -460,7 +550,7 @@ module.exports = function buildExtendedPages(ctx) {
         renderLayout({
           routePath: `/year-end-tax/${m}-manwon/`,
           title: `${DATA.year} 연봉 ${label} 연말정산 환급액 계산 (${fmtRef(mid)})`,
-          description: `2026년 총급여 ${label} 직장인의 카드·연금저축·월세·자녀 공제별 연말정산 결정세액과 예상 환급액(${fmtRef(mid)})을 계산합니다.`,
+          description: `2026년 총급여 ${label} 직장인의 카드·연금저축·월세·교육비·자녀 공제별 연말정산 결정세액과 예상 환급액(${fmtRef(mid)})을 계산합니다.`,
           activeNav: "year-end-tax",
           priority: "0.8",
           breadcrumbs: [
@@ -471,7 +561,10 @@ module.exports = function buildExtendedPages(ctx) {
           faqs,
           bodyHtml: `
             <header class="page-head">
-              <h1>${DATA.year} 연봉 ${label} 연말정산 환급액</h1>
+              <div class="page-head-row">
+                <h1>${DATA.year} 연봉 ${label} 연말정산 환급액</h1>
+                ${renderDdayBadge()}
+              </div>
               <p class="subtitle">카드 1,800만 원·연금저축 300만 원 납입 기준 결정세액은 <strong>${Calc.formatWon(mid.determinedTotalTax)}</strong>, 예상 정산액은 <strong>${fmtRef(mid)}</strong>입니다.</p>
             </header>
             ${renderWidget(m)}

@@ -132,6 +132,16 @@ function runTests() {
   const yePlain = Calc.calcYearEndTax({ gross: 50000000, dependents: 1 });
   eq(yePlain.usedStandardCredit, false, "총급여 5,000만은 건강·고용보험 특별소득공제가 표준 13만보다 유리(중복 없음)");
   eq(Calc.calcYearEndTax({ gross: 60000000, dependents: 3, children: 2 }).childTaxCredit, 550000, "2026 자녀 2명 55만");
+  // 2026 확정 세법 검증: 교육비(초1·2 예체능·대학생) 15%, 신용카드 자녀당 +50만 한도, 월세 현행 1,000만 한도 유지(2027 예정 1,400만 미반영)
+  eq(Calc.calcYearEndTax({ gross: 60000000, dependents: 2, children: 1, education: 3000000 }).educationCredit, 450000, "초1·2 예체능 학원비 300만 × 15% = 45만");
+  eq(Calc.calcYearEndTax({ gross: 60000000, dependents: 2, children: 0, education: 9000000 }).educationCredit, 1350000, "대학생 교육비 900만 × 15% = 135만");
+  eq(Calc.calcYearEndTax({ gross: 50000000, dependents: 1, monthlyRentAnnual: 14000000 }).rentCredit, 1700000, "2026 월세 공제는 1,000만 한도 유지 (1,400만 상향안 미반영)");
+  eq(Calc.calcYearEndTax({ gross: 70000000, dependents: 1, monthlyRentAnnual: 14000000 }).rentCredit, 1500000, "2026 총급여 7,000만 월세 1,000만 한도 × 15% = 150만");
+  eq(
+    Calc.calcYearEndTax({ gross: 50000000, dependents: 3, children: 2, creditCard: 12500000, debitCash: 15000000 }).cardDeduction,
+    4000000,
+    "2026 총급여 7,000만 이하 자녀 2명 카드 공제한도 400만(300만 + 50만×2)"
+  );
 
   // 11. 맞벌이 절세 (부양가족 교육비 귀속 원칙 검증)
   const cp = Calc.calcCoupleTax({
