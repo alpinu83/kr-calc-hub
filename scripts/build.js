@@ -3017,7 +3017,6 @@ function buildGuidePages() {
             <p class="guide-meta">${escapeHtml(GUIDE_CALC_LABELS[gd.calc] || "")} · 작성 ${escapeHtml(gd.published)} · 최종 확인 ${escapeHtml(gd.reviewed)}</p>
           </header>
           ${parts[0] || ""}
-          ${renderAdSlot("pseoMid")}
           ${parts.slice(1).join("\n")}
           <section class="section-block prose-sheet" aria-label="근거">
             <h2>근거와 확인 기준</h2>
