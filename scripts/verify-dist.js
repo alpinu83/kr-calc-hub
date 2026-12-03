@@ -169,6 +169,18 @@ function verify() {
   assert(lastmodMatch && lastmodMatch[1] >= "2026-12-02", `Expected fresh sitemap lastmod >= 2026-12-02, got ${lastmodMatch && lastmodMatch[1]}`);
   assert(!sitemap.includes("404.html"), "Sitemap must not include 404.html");
 
+  // 금액만 바꾼 하위 페이지는 noindex + 사이트맵 제외, 대표 페이지는 색인 유지
+  const thinSample = fs.readFileSync(path.join(DIST, "salary/2400-manwon/index.html"), "utf8");
+  assert(thinSample.includes('<meta name="robots" content="noindex, follow" />'), "Thin variant /salary/2400-manwon/ must be noindex");
+  assert(!sitemap.includes(`<loc>${BASE_URL}/salary/2400-manwon/</loc>`), "Thin variant must not be in sitemap");
+  assert(!sitemap.includes(`<loc>${BASE_URL}/severance/300-manwon-3-year/</loc>`), "Severance variants must not be in sitemap");
+  const keptSample = fs.readFileSync(path.join(DIST, "salary/5000-manwon/index.html"), "utf8");
+  assert(!keptSample.includes('content="noindex'), "/salary/5000-manwon/ must stay indexable");
+  assert(keptSample.includes("구간에서 따로 챙겨 볼 것"), "/salary/5000-manwon/ must include its unique band note");
+  assert(sitemap.includes(`<loc>${BASE_URL}/salary/5000-manwon/</loc>`), "Sitemap missing /salary/5000-manwon/");
+  const sitemapCount = (sitemap.match(/<loc>/g) || []).length;
+  assert(sitemapCount >= 35 && sitemapCount <= 80, `Expected 35-80 sitemap URLs after thin-page cleanup, got ${sitemapCount}`);
+
   const yeIndexHtml = fs.readFileSync(path.join(DIST, "year-end-tax/index.html"), "utf8");
   assert(yeIndexHtml.includes('id="ye-dday"'), "Missing D-day badge on /year-end-tax/");
   assert(yeIndexHtml.includes("/year-end-tax/education-deduction/"), "Missing education-deduction internal link on /year-end-tax/");

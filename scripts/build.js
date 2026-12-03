@@ -302,6 +302,33 @@ function renderResultActions(prefix) {
         </div>`;
 }
 
+/* 검색 노출 정책: 금액만 바꾼 하위 페이지는 noindex + 사이트맵 제외 (애드센스 '가치가 낮은 콘텐츠' 대응).
+   허브(1단계) 페이지와 아래 주제형·대표 하위 페이지만 색인합니다. 페이지 자체는 유지되어 허브 표와 링크로 계속 이용할 수 있습니다. */
+const INDEXED_SUBPAGES = new Set([
+  "/salary/2026-vs-2025/",
+  "/salary/3000-manwon/",
+  "/salary/4000-manwon/",
+  "/salary/5000-manwon/",
+  "/salary/10000-manwon/",
+  "/weekly-holiday/2027-minimum-wage/",
+  "/year-end-tax/checklist/",
+  "/year-end-tax/card-deduction/",
+  "/year-end-tax/pension-irp/",
+  "/year-end-tax/monthly-rent/",
+  "/year-end-tax/child-credit/",
+  "/year-end-tax/medical-deduction/",
+  "/year-end-tax/education-deduction/",
+  "/car-tax/january-prepay/",
+  "/car-tax/hybrid/",
+  "/car-tax/ev/",
+  "/car-tax/van-11/"
+]);
+
+function isThinVariantPage(routePath) {
+  const depth = String(routePath || "").split("/").filter(Boolean).length;
+  return depth >= 2 && !INDEXED_SUBPAGES.has(routePath);
+}
+
 function renderLayout({
   routePath,
   title,
@@ -314,7 +341,8 @@ function renderLayout({
   includeInSitemap = true
 }) {
   const canonical = `${BASE_URL}${routePath}`;
-  if (includeInSitemap) {
+  const thinVariant = isThinVariantPage(routePath);
+  if (includeInSitemap && !thinVariant) {
     GENERATED_URLS.push({ loc: canonical, priority, title, description });
   }
 
@@ -429,7 +457,7 @@ function renderLayout({
   <meta name="theme-color" content="#2563eb" />
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
-  <link rel="canonical" href="${escapeHtml(canonical)}" />
+  <link rel="canonical" href="${escapeHtml(canonical)}" />${thinVariant ? '\n  <meta name="robots" content="noindex, follow" />' : ""}
   <link rel="alternate" type="application/rss+xml" title="${escapeHtml(DATA.siteName)} RSS" href="/rss.xml" />
   ${googleVerify}
   ${naverVerify}
@@ -646,6 +674,52 @@ function renderSalaryWidget(defaultManwon) {
       </div>
     </section>
   `;
+}
+
+function fmtManwonText(won) {
+  const man = Math.round(won / 10000);
+  return `${String(man).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}만 원`;
+}
+
+/* 대표 연봉 페이지 4곳에만 붙는 고유 해설 (숫자는 계산 모듈 결과를 그대로 사용) */
+function renderSalaryBandNote(manwon, res) {
+  const nonTaxYear = DATA.salary.defaultNonTaxableMonthly * 12;
+  const totalPay = manwon * 10000 - nonTaxYear;
+  const cardThreshold = totalPay * 0.25;
+  const head = `<p>세금 계산에 쓰는 <strong>총급여</strong>는 연봉 그대로가 아닙니다. 비과세 식대 연 ${fmtManwonText(nonTaxYear)}을 빼면 연봉 ${formatKoreanManwonLabel(manwon)}의 총급여는 <strong>${fmtManwonText(totalPay)}</strong>이고, 연말정산의 각종 기준선은 이 숫자로 판단합니다. 카드 소득공제가 시작되는 문턱(총급여의 25%)은 <strong>${fmtManwonText(cardThreshold)}</strong>입니다.</p>`;
+  let body = "";
+  if (manwon === 3000) {
+    body = `
+      <h3>사회초년생이 많은 구간에서 먼저 볼 것</h3>
+      <p>중소기업에 다니는 청년(취업일 기준 15~34세)이라면 <strong>중소기업 취업자 소득세 감면</strong> 대상인지 확인해 볼 만합니다. 요건을 갖추면 취업일부터 5년간 소득세의 90%(연 200만 원 한도)를 감면받는데, 회사에 감면 신청서를 내야 급여에 반영됩니다. 위 실수령액은 감면이 없는 기준입니다.</p>
+      <p>총급여가 5,500만 원 이하라서 연금저축·IRP 세액공제율은 지방소득세 포함 16.5%, 월세 세액공제율은 17%로 높은 쪽이 적용됩니다.</p>`;
+  } else if (manwon === 4000) {
+    const r2 = Calc.calcSalary(manwon * 10000, DATA.salary.defaultNonTaxableMonthly, 2, DATA);
+    body = `
+      <h3>부양가족 1명이 월급에 주는 차이</h3>
+      <p>같은 연봉 ${formatKoreanManwonLabel(manwon)}이라도 공제대상가족을 본인 1명에서 2명으로 올리면 매달 원천징수되는 소득세가 줄어 월 실수령액이 <strong>${Calc.formatWon(r2.monthlyNet - res.monthlyNet)}</strong> 늘어납니다(${Calc.formatWon(res.monthlyNet)} → ${Calc.formatWon(r2.monthlyNet)}). 맞벌이라면 부양가족은 한 사람에게만 올릴 수 있으니, 연말정산 때 누구에게 올리는 쪽이 유리한지 따로 계산해 보는 편이 좋습니다.</p>
+      <p>이 연봉대는 대부분 과세표준이 15% 구간이라, 청약통장에 연 300만 원을 넣어 120만 원을 소득공제받으면 실제로 줄어드는 세금은 약 19만 8천 원(지방소득세 포함 16.5%)입니다. 총급여 7,000만 원 이하 무주택 세대주(또는 배우자) 요건이 붙습니다.</p>`;
+  } else if (manwon === 5000) {
+    body = `
+      <h3>연봉 인상 때 알아둘 기준선: 총급여 5,500만 원</h3>
+      <p>연금저축·IRP 세액공제율과 월세 세액공제율은 총급여 5,500만 원을 기준으로 갈립니다. 비과세 식대 연 240만 원을 감안하면 연봉 약 <strong>5,740만 원</strong>까지가 높은 공제율(연금계좌 16.5%, 월세 17%)이고, 그 위로는 연금계좌 13.2%, 월세 15%가 적용됩니다.</p>
+      <p>연금계좌에 900만 원을 넣는 사람이라면 이 기준선을 넘는 순간 돌려받는 돈이 148만 5천 원에서 118만 8천 원으로 29만 7천 원 줄어듭니다. 연봉 인상 폭이 작을 때는 실수령 증가분보다 공제 감소분이 더 클 수도 있어, 인상 전후를 함께 계산해 보는 것이 안전합니다.</p>`;
+  } else if (manwon === 10000) {
+    const monthlyTaxable = manwon * 10000 / 12 - DATA.salary.defaultNonTaxableMonthly;
+    body = `
+      <h3>연봉 1억 구간에서 달라지는 점</h3>
+      <p><strong>국민연금이 더 늘지 않습니다.</strong> 비과세를 뺀 월 소득이 약 ${fmtManwonText(monthlyTaxable)}으로 국민연금 기준소득월액 상한(659만 원)을 넘기 때문에, 국민연금은 상한 기준인 월 ${Calc.formatWon(res.nationalPension)}에서 멈춥니다. 건강보험·장기요양·고용보험은 이 연봉대에서는 상한에 걸리지 않아 소득에 비례해 계속 늘어납니다.</p>
+      <p><strong>받을 수 없거나 줄어드는 공제가 생깁니다.</strong> 총급여 ${fmtManwonText(totalPay)}이면 월세 세액공제(총급여 8,000만 원 이하)와 청약통장 소득공제(7,000만 원 이하)는 대상이 아니고, 카드 소득공제 기본 한도는 250만 원(자녀 1명 275만 원, 2명 이상 300만 원)으로 낮아집니다. 연금저축·IRP 세액공제율도 13.2%입니다.</p>`;
+  } else {
+    return "";
+  }
+  return `
+    <section class="section-block prose-sheet" aria-label="연봉 ${formatKoreanManwonLabel(manwon)} 구간 해설">
+      <h2>연봉 ${formatKoreanManwonLabel(manwon)} 구간에서 따로 챙겨 볼 것</h2>
+      ${head}
+      ${body}
+      <p class="muted">근거: 소득세법 제59조의3(연금계좌세액공제), 조세특례제한법 제87조(주택청약종합저축)·제95조의2(월세액)·제126조의2(신용카드 등), 국민연금 기준소득월액 상·하한 고시. ${DATA.year}년 기준이며 개인 상황에 따라 다를 수 있습니다.</p>
+    </section>`;
 }
 
 function buildSalaryPages() {
@@ -978,6 +1052,7 @@ function buildSalaryPages() {
           ${renderSalaryWidget(manwon)}
           ${renderAdSlot("pseoMid")}
           ${salaryCompare}
+          ${renderSalaryBandNote(manwon, res)}
           ${renderTaxTipsSection("salary")}
           ${renderAffiliateCard("salary")}
           ${renderOfficialLinks("salary")}
