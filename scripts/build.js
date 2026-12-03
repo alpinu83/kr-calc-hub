@@ -370,6 +370,53 @@ function isThinVariantPage(routePath) {
   return depth >= 2 && !INDEXED_SUBPAGES.has(routePath);
 }
 
+const CALC_MENU_GROUPS = [
+  {
+    id: "work",
+    title: "근로 · 연말정산",
+    items: [
+      { id: "year-end-tax", label: "연말정산 환급액", href: "/year-end-tax/", kw: "연말정산 환급 카드 월세 연금저축 의료비 교육비 자녀" },
+      { id: "couple-tax", label: "맞벌이 절세", href: "/couple-tax/", kw: "맞벌이 부부 몰아주기 인적공제" },
+      { id: "salary", label: "연봉 실수령액", href: "/salary/", kw: "연봉 월급 실수령액 4대보험 근로소득세" },
+      { id: "severance", label: "퇴직금 계산기", href: "/severance/", kw: "퇴직금 IRP 퇴직소득세 이직" },
+      { id: "unemployment", label: "실업급여", href: "/unemployment/", kw: "실업급여 구직급여 고용보험" },
+      { id: "weekly-holiday", label: "주휴수당", href: "/weekly-holiday/", kw: "주휴수당 최저시급 알바 시급" },
+      { id: "eitc", label: "근로·자녀장려금", href: "/eitc/", kw: "근로장려금 자녀장려금 정부지원금" }
+    ]
+  },
+  {
+    id: "biz",
+    title: "사업 · 프리랜서",
+    items: [
+      { id: "business-tax", label: "종합소득세", href: "/business-tax/", kw: "종소세 종합소득세 사업소득 단순경비율 노란우산" },
+      { id: "freelancer", label: "프리랜서 3.3%", href: "/freelancer/", kw: "프리랜서 3.3 원천징수 세전 역산" },
+      { id: "vat", label: "부가가치세(VAT)", href: "/vat/", kw: "부가세 부가가치세 10% 간이과세 일반과세 공급가액" },
+      { id: "other-income", label: "기타소득세 8.8%", href: "/other-income/", kw: "기타소득세 8.8 강연료 원고료 필요경비" }
+    ]
+  },
+  {
+    id: "property",
+    title: "부동산 · 차량",
+    items: [
+      { id: "real-estate", label: "주택 취등록세", href: "/real-estate/", kw: "취득세 취등록세 아파트 주택 매수 생애최초" },
+      { id: "transfer-tax", label: "부동산 양도세", href: "/transfer-tax/", kw: "양도세 양도소득세 1주택 비과세 장특공제 매도" },
+      { id: "holding-tax", label: "보유세(재산·종부)", href: "/holding-tax/", kw: "보유세 재산세 종부세 종합부동산세" },
+      { id: "jeonse", label: "전월세 전환율", href: "/jeonse/", kw: "전월세 전환율 보증금 월세 임대차" },
+      { id: "car-tax", label: "자동차세·취득세", href: "/car-tax/", kw: "자동차세 전기차 하이브리드 연납 취득세" }
+    ]
+  },
+  {
+    id: "asset",
+    title: "투자 · 상속 · 증여",
+    items: [
+      { id: "stock-tax", label: "해외주식 양도세", href: "/stock-tax/", kw: "해외주식 미국주식 서학개미 양도세 250만" },
+      { id: "financial-tax", label: "금융소득종합과세", href: "/financial-tax/", kw: "이자 배당 금융소득 2000만 건보료" },
+      { id: "gift-tax", label: "증여세 계산기", href: "/gift-tax/", kw: "증여세 가족 혼인 출산 1억 공제" },
+      { id: "inheritance-tax", label: "상속세 계산기", href: "/inheritance-tax/", kw: "상속세 일괄공제 배우자공제 금융재산공제" }
+    ]
+  }
+];
+
 function renderLayout({
   routePath,
   title,
@@ -476,16 +523,38 @@ function renderLayout({
   const navItems = [
     { id: "home", label: "전체 20종", href: "/" },
     { id: "year-end-tax", label: "연말정산", href: "/year-end-tax/" },
-    { id: "couple-tax", label: "맞벌이", href: "/couple-tax/" },
-    { id: "business-tax", label: "종소세", href: "/business-tax/" },
     { id: "salary", label: "연봉", href: "/salary/" },
+    { id: "business-tax", label: "종소세", href: "/business-tax/" },
     { id: "transfer-tax", label: "양도세", href: "/transfer-tax/" },
-    { id: "inheritance-tax", label: "상속세", href: "/inheritance-tax/" },
-    { id: "gift-tax", label: "증여세", href: "/gift-tax/" },
-    { id: "real-estate", label: "취등록세", href: "/real-estate/" },
     { id: "tips", label: "절세꿀팁", href: "/tips/" },
-    ...(GUIDES.length ? [{ id: "guide", label: GUIDE_LABEL, href: "/guide/" }] : [])
+    ...(GUIDES.length ? [{ id: "guide", label: "궁금한 세금", href: "/guide/" }] : [])
   ];
+
+  const mobileQuickItems = [
+    { id: "home", label: "홈", href: "/" },
+    { id: "year-end-tax", label: "연말정산", href: "/year-end-tax/" },
+    { id: "salary", label: "연봉", href: "/salary/" },
+    { id: "tips", label: "절세꿀팁", href: "/tips/" },
+    ...(GUIDES.length ? [{ id: "guide", label: "궁금한 세금", href: "/guide/" }] : [])
+  ];
+
+  const drawerGroupsHtml = CALC_MENU_GROUPS.map(
+    (g) => `
+      <section class="drawer-group" data-drawer-group="${g.id}">
+        <div class="drawer-group-head">
+          <h3>${escapeHtml(g.title)}</h3>
+          <span>${g.items.length}종</span>
+        </div>
+        <div class="drawer-grid">
+          ${g.items
+            .map(
+              (item) =>
+                `<a class="drawer-link${activeNav === item.id ? " active" : ""}" href="${item.href}" data-keywords="${escapeHtml(item.kw)}">${escapeHtml(item.label)}</a>`
+            )
+            .join("")}
+        </div>
+      </section>`
+  ).join("");
 
   const breadcrumbHtml =
     breadcrumbs && breadcrumbs.length > 0
@@ -556,7 +625,7 @@ function renderLayout({
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />
   <meta name="twitter:image:alt" content="${escapeHtml(ogImageAlt)}" />
-  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/styles.css?v=20261203" />
   ${ga4Head}
   ${clarityHead}
   ${adsenseHead}
@@ -586,8 +655,61 @@ function renderLayout({
           )
           .join("")}
       </nav>
+      <button type="button" class="menu-toggle-btn" id="menu-toggle-btn" aria-expanded="false" aria-controls="site-drawer" aria-label="전체 계산기 메뉴 열기">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
+          <rect x="9.5" y="1.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
+          <rect x="1.5" y="9.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
+          <rect x="9.5" y="9.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span>전체 메뉴</span>
+      </button>
     </div>
   </header>
+
+  <nav class="mobile-quick-nav" aria-label="주요 바로가기">
+    <div class="container mobile-quick-inner">
+      ${mobileQuickItems
+        .map(
+          (n) =>
+            `<a href="${n.href}" class="mobile-quick-pill${activeNav === n.id ? " active" : ""}">${escapeHtml(n.label)}</a>`
+        )
+        .join("")}
+    </div>
+  </nav>
+
+  <div class="drawer-backdrop" id="site-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <strong id="drawer-title">전체 계산기 20종</strong>
+          <span class="drawer-sub">${DATA.year} 법령 기준 · 무료 즉시 계산</span>
+        </div>
+        <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="메뉴 닫기">×</button>
+      </div>
+      <div class="drawer-search-wrap">
+        <svg class="search-ico" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M13.8 13.8L18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <input type="search" id="drawer-calc-search" class="drawer-search-input" placeholder="계산기 검색 (예: 퇴직금, 양도세, 증여세)" autocomplete="off" aria-label="전체 메뉴에서 계산기 검색" />
+      </div>
+      <div class="drawer-body">
+        ${drawerGroupsHtml}
+        <p class="drawer-empty" id="drawer-search-empty" hidden>일치하는 계산기가 없습니다. 다른 키워드로 검색해 보세요.</p>
+        <section class="drawer-group drawer-util-group">
+          <div class="drawer-group-head">
+            <h3>가이드 · 참고</h3>
+          </div>
+          <div class="drawer-util-links">
+            <a class="drawer-util-pill${activeNav === "tips" ? " active" : ""}" href="/tips/">절세 꿀팁 80선</a>
+            ${GUIDES.length ? `<a class="drawer-util-pill${activeNav === "guide" ? " active" : ""}" href="/guide/">궁금한 세금(FAQ)</a>` : ""}
+            <a class="drawer-util-pill" href="/links/">공식 사이트 모음</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
 
   <main class="container">
     ${breadcrumbHtml}
@@ -610,7 +732,7 @@ function renderLayout({
   <script src="/assets/wage-tax-table-2026.js"></script>
   <script src="/assets/calculators.js"></script>
   <script src="/assets/calculators-ext.js"></script>
-  <script src="/assets/app.js"></script>
+  <script src="/assets/app.js?v=20261203"></script>
   <script src="/assets/app-ext.js"></script>
 </body>
 </html>`;
@@ -2791,151 +2913,172 @@ function buildHomePage() {
         <header class="page-head hero-head">
           <div class="page-head-row">
             <h1>${DATA.year} 세금·금융 실수령 계산기</h1>
-            <span class="meta-tag">20종 계산기 · ${DATA.updatedAt} 법령 기준 갱신</span>
+            <span class="meta-tag">20종 무료 · ${DATA.updatedAt} 법령 기준</span>
+          </div>
+          <div class="home-search-wrap" role="search">
+            <svg class="search-ico" width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M13.8 13.8L18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <input type="search" id="home-calc-search" class="home-search-input" placeholder="계산기 검색 (예: 연말정산, 퇴직금, 양도세, 부가세)" autocomplete="off" aria-label="계산기 검색" />
+            <button type="button" id="home-calc-clear" class="home-search-clear" hidden aria-label="검색어 지우기">×</button>
           </div>
           <div class="stat-strip" aria-label="2026년 확정 법정 기준 요약">
             <div class="stat-item"><span>최저시급</span><strong class="num">${DATA.weeklyHoliday.minimumWage2026.toLocaleString("ko-KR")}원</strong></div>
-            <div class="stat-item"><span>국민연금(근로자)</span><strong class="num">${(DATA.salary.nationalPensionRate * 100).toFixed(2)}%</strong></div>
-            <div class="stat-item"><span>건강보험(근로자)</span><strong class="num">${(DATA.salary.healthInsuranceRate * 100).toFixed(3)}%</strong></div>
-            <div class="stat-item"><span>실업급여 1일 상한</span><strong class="num">${DATA.unemployment.dailyUpperLimit.toLocaleString("ko-KR")}원</strong></div>
+            <div class="stat-item"><span>국민연금</span><strong class="num">${(DATA.salary.nationalPensionRate * 100).toFixed(2)}%</strong></div>
+            <div class="stat-item"><span>건강보험</span><strong class="num">${(DATA.salary.healthInsuranceRate * 100).toFixed(3)}%</strong></div>
+            <div class="stat-item"><span>실업급여 상한</span><strong class="num">${DATA.unemployment.dailyUpperLimit.toLocaleString("ko-KR")}원</strong></div>
           </div>
         </header>
 
-        <section class="home-cat-group" aria-label="근로 · 연말정산 계산기">
+        <div class="home-cat-tabs" role="tablist" aria-label="계산기 분야별 필터">
+          <button type="button" class="cat-tab active" role="tab" aria-selected="true" data-cat-tab="all">전체 <span>20</span></button>
+          <button type="button" class="cat-tab" role="tab" aria-selected="false" data-cat-tab="work">근로·연말 <span>7</span></button>
+          <button type="button" class="cat-tab" role="tab" aria-selected="false" data-cat-tab="biz">사업·소득 <span>4</span></button>
+          <button type="button" class="cat-tab" role="tab" aria-selected="false" data-cat-tab="property">부동산·차량 <span>5</span></button>
+          <button type="button" class="cat-tab" role="tab" aria-selected="false" data-cat-tab="asset">투자·상속 <span>4</span></button>
+        </div>
+
+        <section class="home-cat-group" data-cat-group="work" aria-label="근로 · 연말정산 계산기">
           <div class="home-cat-head">
             <h2>근로 · 연말정산</h2>
             <span>7종</span>
           </div>
           <div class="directory-grid">
-            <a class="dir-card" href="/year-end-tax/">
+            <a class="dir-card" href="/year-end-tax/" data-keywords="연말정산 환급 카드 월세 연금저축 의료비 교육비 자녀 세액공제">
               <div class="dir-top"><span class="dir-cat">연말정산</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>연말정산 환급액 <span class="dir-badge-new">NEW</span></h2>
+              <h2>연말정산 환급액 <span class="dir-badge-new">인기</span></h2>
               <p>카드·연금저축·월세·자녀공제 환급 예상액</p>
             </a>
-            <a class="dir-card" href="/couple-tax/">
+            <a class="dir-card" href="/couple-tax/" data-keywords="맞벌이 부부 몰아주기 인적공제 의료비 절세 연말정산">
               <div class="dir-top"><span class="dir-cat">맞벌이 최적화</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>맞벌이 부부 절세 <span class="dir-badge-new">NEW</span></h2>
+              <h2>맞벌이 부부 절세</h2>
               <p>부양가족·의료비 최적 몰아주기 자동 탐색</p>
             </a>
-            <a class="dir-card" href="/salary/">
+            <a class="dir-card" href="/salary/" data-keywords="연봉 월급 실수령액 4대보험 근로소득세 급여 세후">
               <div class="dir-top"><span class="dir-cat">급여 · 4대보험</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>연봉 실수령액</h2>
+              <h2>연봉 실수령액 <span class="dir-badge-new">인기</span></h2>
               <p>4대보험과 소득세를 뺀 월 실수령액</p>
             </a>
-            <a class="dir-card" href="/severance/">
+            <a class="dir-card" href="/severance/" data-keywords="퇴직금 IRP 퇴직소득세 이직 근속연수">
               <div class="dir-top"><span class="dir-cat">퇴직 · 이직</span><span class="dir-arrow" aria-hidden="true">→</span></div>
               <h2>퇴직금 계산기</h2>
               <p>법정 퇴직금과 IRP 퇴직소득세</p>
             </a>
-            <a class="dir-card" href="/unemployment/">
+            <a class="dir-card" href="/unemployment/" data-keywords="실업급여 구직급여 고용보험 퇴사 수령액">
               <div class="dir-top"><span class="dir-cat">고용보험</span><span class="dir-arrow" aria-hidden="true">→</span></div>
               <h2>실업급여 계산기</h2>
               <p>하루 구직급여와 총 수령액</p>
             </a>
-            <a class="dir-card" href="/weekly-holiday/">
+            <a class="dir-card" href="/weekly-holiday/" data-keywords="주휴수당 최저시급 알바 단시간 근로 시급 월급">
               <div class="dir-top"><span class="dir-cat">단시간 근로</span><span class="dir-arrow" aria-hidden="true">→</span></div>
               <h2>주휴수당 계산기</h2>
               <p>2026·2027 최저시급 주휴수당과 월급</p>
             </a>
-            <a class="dir-card" href="/eitc/">
+            <a class="dir-card" href="/eitc/" data-keywords="근로장려금 자녀장려금 정부지원금 환급 맞벌이 단독">
               <div class="dir-top"><span class="dir-cat">정부 지원금</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>근로·자녀장려금 <span class="dir-badge-new">NEW</span></h2>
+              <h2>근로·자녀장려금</h2>
               <p>맞벌이 4,400만 확대 기준 예상 수령액</p>
             </a>
           </div>
         </section>
 
-        <section class="home-cat-group" aria-label="사업 · 프리랜서 · 소득세 계산기">
+        <section class="home-cat-group" data-cat-group="biz" aria-label="사업 · 프리랜서 · 소득세 계산기">
           <div class="home-cat-head">
             <h2>사업 · 프리랜서 · 소득세</h2>
             <span>4종</span>
           </div>
           <div class="directory-grid">
-            <a class="dir-card" href="/business-tax/">
+            <a class="dir-card" href="/business-tax/" data-keywords="종합소득세 종소세 5월 사업소득 단순경비율 노란우산 3.3 환급">
               <div class="dir-top"><span class="dir-cat">5월 종소세</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>사업소득·종합소득세 <span class="dir-badge-new">NEW</span></h2>
+              <h2>사업소득·종합소득세</h2>
               <p>단순경비율·노란우산·3.3% 환급 정산</p>
             </a>
-            <a class="dir-card" href="/freelancer/">
+            <a class="dir-card" href="/freelancer/" data-keywords="프리랜서 3.3 원천징수 세전 세후 역산 사업소득">
               <div class="dir-top"><span class="dir-cat">사업소득 원천징수</span><span class="dir-arrow" aria-hidden="true">→</span></div>
               <h2>프리랜서 3.3%</h2>
               <p>3.3% 뗀 실수령액과 세전 금액 역산</p>
             </a>
-            <a class="dir-card" href="/vat/">
+            <a class="dir-card" href="/vat/" data-keywords="부가가치세 부가세 VAT 10% 공급가액 간이과세 일반과세 세금계산서">
               <div class="dir-top"><span class="dir-cat">부가세 10%</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>부가가치세(VAT) <span class="dir-badge-new">NEW</span></h2>
+              <h2>부가가치세(VAT)</h2>
               <p>공급가액 역산 및 일반·간이과세 납부세액</p>
             </a>
-            <a class="dir-card" href="/other-income/">
+            <a class="dir-card" href="/other-income/" data-keywords="기타소득세 8.8 강연료 원고료 필요경비 60% 분리과세">
               <div class="dir-top"><span class="dir-cat">강연료 · 원고료</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>기타소득세 8.8% <span class="dir-badge-new">NEW</span></h2>
+              <h2>기타소득세 8.8%</h2>
               <p>필요경비 60% 공제 및 300만 분리과세</p>
             </a>
           </div>
         </section>
 
-        <section class="home-cat-group" aria-label="부동산 · 차량 계산기">
+        <section class="home-cat-group" data-cat-group="property" aria-label="부동산 · 차량 계산기">
           <div class="home-cat-head">
             <h2>부동산 · 차량</h2>
             <span>5종</span>
           </div>
           <div class="directory-grid">
-            <a class="dir-card" href="/real-estate/">
+            <a class="dir-card" href="/real-estate/" data-keywords="주택 취등록세 취득세 아파트 부동산 매수 다주택 생애최초">
               <div class="dir-top"><span class="dir-cat">주택 매수</span><span class="dir-arrow" aria-hidden="true">→</span></div>
               <h2>주택 취등록세</h2>
               <p>다주택 중과·생애최초·출산 감면 반영</p>
             </a>
-            <a class="dir-card" href="/transfer-tax/">
+            <a class="dir-card" href="/transfer-tax/" data-keywords="부동산 양도소득세 양도세 아파트 매도 1주택 비과세 장특공제">
               <div class="dir-top"><span class="dir-cat">주택 매도</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>부동산 양도소득세 <span class="dir-badge-new">NEW</span></h2>
+              <h2>부동산 양도소득세</h2>
               <p>1주택 12억 비과세와 장특공제 80%</p>
             </a>
-            <a class="dir-card" href="/holding-tax/">
+            <a class="dir-card" href="/holding-tax/" data-keywords="보유세 재산세 종부세 종합부동산세 공시가격 아파트">
               <div class="dir-top"><span class="dir-cat">재산세 · 종부세</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>보유세 계산기 <span class="dir-badge-new">NEW</span></h2>
+              <h2>보유세 계산기</h2>
               <p>2026 1주택 43~45% 특례와 종부세 12억 공제</p>
             </a>
-            <a class="dir-card" href="/jeonse/">
+            <a class="dir-card" href="/jeonse/" data-keywords="전월세 전환율 보증금 월세 전세 임대차 집세">
               <div class="dir-top"><span class="dir-cat">임대차</span><span class="dir-arrow" aria-hidden="true">→</span></div>
               <h2>전월세 전환율</h2>
               <p>보증금을 월세로 바꿀 때 법정 상한과 월세</p>
             </a>
-            <a class="dir-card" href="/car-tax/">
+            <a class="dir-card" href="/car-tax/" data-keywords="자동차세 취득세 전기차 하이브리드 배기량 연납 차량">
               <div class="dir-top"><span class="dir-cat">자동차 · 전기차</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>자동차세·취득세 <span class="dir-badge-new">NEW</span></h2>
+              <h2>자동차세·취득세</h2>
               <p>배기량·차령·1월 연납 5%와 전기차 감면</p>
             </a>
           </div>
         </section>
 
-        <section class="home-cat-group" aria-label="투자 · 상속 · 증여 계산기">
+        <section class="home-cat-group" data-cat-group="asset" aria-label="투자 · 상속 · 증여 계산기">
           <div class="home-cat-head">
             <h2>투자 · 상속 · 증여</h2>
             <span>4종</span>
           </div>
           <div class="directory-grid">
-            <a class="dir-card" href="/stock-tax/">
+            <a class="dir-card" href="/stock-tax/" data-keywords="해외주식 미국주식 서학개미 양도세 250만 22% 주식">
               <div class="dir-top"><span class="dir-cat">해외투자</span><span class="dir-arrow" aria-hidden="true">→</span></div>
               <h2>해외주식 양도세</h2>
               <p>250만 원 공제 후 22% 및 RIA 감면</p>
             </a>
-            <a class="dir-card" href="/financial-tax/">
+            <a class="dir-card" href="/financial-tax/" data-keywords="금융소득종합과세 이자 배당 2000만 건보료 투자">
               <div class="dir-top"><span class="dir-cat">이자 · 배당</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>금융소득종합과세 <span class="dir-badge-new">NEW</span></h2>
+              <h2>금융소득종합과세</h2>
               <p>연 2,000만 원 초과 추가세액과 건보료 체크</p>
             </a>
-            <a class="dir-card" href="/gift-tax/">
+            <a class="dir-card" href="/gift-tax/" data-keywords="증여세 가족 사전증여 혼인 출산 1억 공제 자녀">
               <div class="dir-top"><span class="dir-cat">사전 증여</span><span class="dir-arrow" aria-hidden="true">→</span></div>
               <h2>증여세 계산기</h2>
               <p>관계별 공제와 혼인·출산 1억 공제</p>
             </a>
-            <a class="dir-card" href="/inheritance-tax/">
+            <a class="dir-card" href="/inheritance-tax/" data-keywords="상속세 일괄공제 배우자공제 금융재산공제 유산">
               <div class="dir-top"><span class="dir-cat">상속 설계</span><span class="dir-arrow" aria-hidden="true">→</span></div>
-              <h2>상속세 계산기 <span class="dir-badge-new">NEW</span></h2>
+              <h2>상속세 계산기</h2>
               <p>일괄 5억·배우자공제·금융재산공제 반영</p>
             </a>
           </div>
         </section>
+
+        <div class="home-search-empty" id="home-search-empty" hidden>
+          <p>검색어와 일치하는 계산기가 없습니다.</p>
+          <button type="button" class="btn-ghost" id="home-search-reset">전체 20종 계산기 보기</button>
+        </div>
 
         <aside class="tips-banner" aria-label="세금별 절세 꿀팁 안내">
           <div>
