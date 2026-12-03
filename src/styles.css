@@ -710,8 +710,18 @@ a {
 /* AdSense Container (only rendered when configured) */
 .ad-unit {
   margin: 24px 0;
-  min-height: 90px;
+  max-width: 100%;
+  overflow: hidden;
   text-align: center;
+}
+
+.ad-unit ins.adsbygoogle {
+  max-width: 100%;
+}
+
+/* 광고가 채워지지 않은 칸(승인 전·광고 없음)은 빈 공간을 남기지 않음 */
+ins.adsbygoogle[data-ad-status="unfilled"] {
+  display: none !important;
 }
 
 /* Editorial Content & Internal Link Table */
@@ -1673,4 +1683,13 @@ p, li, .subtitle, .dir-card p, .faq-item p, .calc-note, .result-note, .official-
 }
 .official-card .guide-meta {
   margin-top: 6px;
+}
+
+/* 허브 페이지 '계산 순서·근거 법령·계산 예시' 섹션 (2열 표는 모바일에서도 가로 스크롤 없이) */
+.compare-table.basis-table {
+  min-width: 0;
+}
+
+.compare-table.basis-table td:first-child {
+  word-break: keep-all;
 }

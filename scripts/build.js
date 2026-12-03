@@ -11,6 +11,9 @@ const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "rates-2026.json"), "utf8"));
 const TAX_TIPS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "tax-tips-2026.json"), "utf8"));
+const LAW_VERSIONS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "law-versions.json"), "utf8"));
+// 허브·주제 페이지 '계산 근거·법령·예시·확인일' 섹션 (scripts/hub-basis.js)
+const HUB_BASIS = require("./hub-basis")({ DATA, Calc, escapeHtml, LAW_VERSIONS });
 const GUIDES_FILE = path.join(ROOT, "data", "guides-2026.json");
 const GUIDES = (fs.existsSync(GUIDES_FILE) ? JSON.parse(fs.readFileSync(GUIDES_FILE, "utf8")).guides || [] : [])
   .slice()
@@ -631,11 +634,21 @@ function applyBasePath(html) {
   return BASE_PATH ? html.replace(/\b(href|src)="\/(?!\/)/g, `$1="${BASE_PATH}/`) : html;
 }
 
+/* noindex(금액만 바꾼 하위) 페이지에는 광고 코드를 넣지 않습니다.
+   애드센스 정책: 자동 생성되었거나 고유 콘텐츠가 거의 없는 페이지에는 광고 코드를 게재하지 말 것. */
+function stripAdsForNoindex(html) {
+  if (!html.includes('<meta name="robots" content="noindex')) return html;
+  return html
+    .replace(/\s*<script async src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^"]*"[^>]*><\/script>/g, "")
+    .replace(/\s*<div class="ad-unit">[\s\S]*?<\/div>/g, "");
+}
+
 function writePage(routePath, html) {
   const rel = routePath.replace(/^\/+/, "");
   const outDir = rel ? path.join(DIST, rel) : DIST;
   ensureDir(outDir);
-  fs.writeFileSync(path.join(outDir, "index.html"), bindShortWords(applyBasePath(html)), "utf8");
+  const finalHtml = stripAdsForNoindex(HUB_BASIS.injectHubBasis(routePath, html));
+  fs.writeFileSync(path.join(outDir, "index.html"), bindShortWords(applyBasePath(finalHtml)), "utf8");
 }
 
 function writeRootFile(fileName, html) {
@@ -2944,14 +2957,14 @@ function buildHomePage() {
             <a class="matrix-pill" href="/car-tax/january-prepay/">자동차세 1월 연납 할인 총정리</a>
             <a class="matrix-pill" href="/car-tax/hybrid/">하이브리드 자동차세·취득세</a>
             <a class="matrix-pill" href="/car-tax/ev/">전기차 자동차세·취득세</a>
-            <a class="matrix-pill" href="/business-tax/5000-manwon/">매출 5,000만 종합소득세</a>
-            <a class="matrix-pill" href="/inheritance-tax/15-eok/">상속재산 15억 상속세</a>
-            <a class="matrix-pill" href="/transfer-tax/buy-8-sell-15/">8억→15억 부동산 양도세</a>
-            <a class="matrix-pill" href="/holding-tax/15-eok/">공시가 15억 보유세</a>
+            <a class="matrix-pill" href="/business-tax/#calc-basis">종합소득세 계산법 (경비율·3.3% 정산)</a>
+            <a class="matrix-pill" href="/inheritance-tax/#calc-basis">상속세 계산법 (일괄·배우자 공제)</a>
+            <a class="matrix-pill" href="/transfer-tax/#calc-basis">1주택 양도세 계산법 (12억 비과세)</a>
+            <a class="matrix-pill" href="/holding-tax/#calc-basis">보유세 계산법 (재산세·종부세)</a>
             <a class="matrix-pill" href="/weekly-holiday/2027-minimum-wage/">2027 최저임금 10,700원 비교</a>
-            <a class="matrix-pill" href="/stock-tax/1000-manwon/">해외주식 1,000만 원 양도세</a>
-            <a class="matrix-pill" href="/gift-tax/adult-child-1-eok/">성년 자녀 1억 증여세</a>
-            <a class="matrix-pill" href="/real-estate/6-eok/">6억 아파트 취등록세</a>
+            <a class="matrix-pill" href="/stock-tax/#calc-basis">해외주식 양도세 계산법 (250만 공제)</a>
+            <a class="matrix-pill" href="/gift-tax/#calc-basis">증여세 계산법 (10년 합산 공제)</a>
+            <a class="matrix-pill" href="/real-estate/#calc-basis">주택 취득세 계산법 (6~9억 구간)</a>
           </div>
         </section>
       `
@@ -3304,6 +3317,7 @@ function buildTrustPages() {
             <li>법령 원문: <a href="https://www.law.go.kr" target="_blank" rel="noopener noreferrer">국가법령정보센터</a> (소득세법 시행령 별표2, 지방세법 제11조·제13조의2, 지방세특례제한법 제36조의3·제36조의5, 상속세 및 증여세법 제53조·제53조의2·제57조, 조세특례제한법 제91조의26, 고용보험법 제45·46조, 근로자퇴직급여 보장법 제9조, 주택임대차보호법 시행령 제9조)</li>
           </ul>
           <p>최종 법령 대조일: ${DATA.updatedAt}. 한국은행 기준금리 ${DATA.jeonse.baseRate.toFixed(2)}%(${DATA.jeonse.baseRateAsOf}), 조정대상지역은 2026년 7월 1일 지정 현황을 반영했습니다.</p>
+          <p>점검 방식: 매월 2일 국가법령정보센터(법제처) Open API로 관련 법령(소득세법·지방세법·상속세 및 증여세법·조세특례제한법·4대보험·근로기준법 등)의 현행·시행예정 개정을 자동 대조하고, 개정이 감지되면 세율·요율을 다시 확인합니다(최근 대조: ${escapeHtml(LAW_VERSIONS.checkedAt || DATA.updatedAt)}). 사이트를 새로 배포할 때마다 법령 원문과 고시로 검산한 기대값으로 계산기 단위 테스트를 먼저 통과해야 배포됩니다. 각 계산기 페이지의 '계산 순서·근거 법령·계산 예시' 섹션에서 조문 원문으로 바로 이동할 수 있습니다.</p>
 
           <h2>3. 면책고지 (Disclaimer)</h2>
           <p>${escapeHtml(DATA.siteName)}의 모든 계산 결과는 일반적인 법정 요율을 적용한 <strong>참고용 추정치</strong>입니다. 비과세 항목 구성, 부양가족·자녀 세액공제, 생애최초·신혼부부 감면, 조정대상지역 여부, 과거 10년 내 합산 증여 이력 등 개인별 특수 조건에 따라 실제 신고·납부 세액과 차이가 발생할 수 있습니다. 실제 세무 신고나 계약 결정 전에는 반드시 관할 세무서, 홈택스 모의계산 또는 세무 전문가의 확인을 받으시기 바랍니다.</p>
@@ -3341,11 +3355,11 @@ function buildTrustPages() {
           <p>${escapeHtml(DATA.siteName)}는 회원가입 없이 누구나 이용할 수 있는 정적 웹 계산기 서비스입니다. 이용자가 연봉, 보증금, 증여액, 주식 수익 등 계산기에 입력하는 모든 수치는 <strong>이용자의 웹 브라우저 내부(클라이언트 측 JavaScript)에서만 즉시 계산</strong>되며, 외부 서버로 전송·저장·수집되지 않습니다.</p>
 
           <h2>2. 쿠키(Cookie) 및 자동 수집 정보</h2>
-          <p>본 사이트는 서비스 품질 개선 및 무료 운영 유지를 위해 향후 아래와 같은 제3자 도구를 사용할 수 있습니다.</p>
+          <p>본 사이트는 서비스 품질 개선과 무료 운영 유지를 위해 아래 제3자 도구를 사용합니다.</p>
           <ul>
             <li><strong>웹 접속 통계 (Google Analytics 등)</strong>: 방문 페이지, 체류 시간, 기기 유형 등 개인을 직접 식별하지 않는 익명화된 트래픽 통계 분석</li>
             <li><strong>제휴 링크 (링크프라이스)</strong>: "광고"로 표시된 제휴 링크를 누르면 성과 확인을 위해 링크프라이스와 제휴사가 쿠키를 사용할 수 있습니다. 계산기에 입력한 값은 전달되지 않습니다.</li>
-            <li><strong>광고 서비스 (Google AdSense 등)</strong>: 제3자 광고 사업자가 이용자의 이전 방문 기록을 바탕으로 맞춤형 광고를 제공하기 위해 쿠키를 사용할 수 있습니다.</li>
+            <li><strong>광고 서비스 (Google AdSense)</strong>: 본 사이트는 Google AdSense 광고 코드를 게재합니다. Google을 포함한 제3자 광고 사업자는 쿠키를 사용해 이용자의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 광고를 제공합니다.</li>
           </ul>
           <p>이용자는 브라우저 설정에서 쿠키 저장을 거부하거나, <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">Google 광고 설정</a>에서 맞춤형 광고를 비활성화할 수 있습니다.</p>
 

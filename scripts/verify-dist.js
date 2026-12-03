@@ -191,6 +191,40 @@ function verify() {
   const sitemapCount = (sitemap.match(/<loc>/g) || []).length;
   assert(sitemapCount >= 35 && sitemapCount <= 80, `Expected 35-80 sitemap URLs after thin-page cleanup, got ${sitemapCount}`);
 
+  // 애드센스 대응: noindex 페이지 광고 제거, 홈에서 noindex 페이지로 가는 링크 없음, 허브 근거 섹션 존재
+  for (const rel of ["salary/2400-manwon/index.html", "real-estate/6-eok/index.html", "gift-tax/adult-child-1-eok/index.html"]) {
+    const thinHtml = fs.readFileSync(path.join(DIST, rel), "utf8");
+    assert(thinHtml.includes('content="noindex'), `${rel} must be noindex`);
+    assert(!thinHtml.includes("adsbygoogle"), `noindex page ${rel} must not carry AdSense code`);
+  }
+  const homeHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+  if (DATA.monetization && DATA.monetization.adsensePublisherId) {
+    assert(homeHtml.includes("adsbygoogle.js"), "Home must keep the AdSense script");
+  }
+  const homeLinks = [...homeHtml.matchAll(/href="(\/[^"#?]*)/g)].map((x) => x[1]);
+  for (const href of new Set(homeLinks)) {
+    const target = resolveDistTarget(href);
+    if (!target || !target.endsWith(".html")) continue;
+    const targetHtml = fs.readFileSync(target, "utf8");
+    assert(!targetHtml.includes('content="noindex'), `Home links to noindex page ${href}`);
+  }
+  const basisPages = [
+    "salary", "freelancer", "stock-tax", "real-estate", "jeonse", "severance", "unemployment", "weekly-holiday", "gift-tax",
+    "year-end-tax", "couple-tax", "business-tax", "inheritance-tax", "transfer-tax", "vat", "financial-tax", "car-tax",
+    "other-income", "holding-tax", "eitc",
+    "year-end-tax/card-deduction", "year-end-tax/pension-irp", "year-end-tax/monthly-rent", "year-end-tax/child-credit",
+    "year-end-tax/medical-deduction", "year-end-tax/education-deduction"
+  ];
+  for (const p of basisPages) {
+    const html = fs.readFileSync(path.join(DIST, p, "index.html"), "utf8");
+    assert(html.includes(`data-hub-basis="/${p}/"`), `Missing calc-basis section on /${p}/`);
+    assert(html.includes("https://www.law.go.kr/"), `Missing statute link on /${p}/`);
+    assert(html.includes("data-basis-dates"), `Missing checked-date line on /${p}/`);
+    assert(!/NaN|undefined/.test(html.split('data-hub-basis=')[1].split("</section>")[0]), `Broken value in calc-basis on /${p}/`);
+  }
+  const privacyHtml = fs.readFileSync(path.join(DIST, "privacy/index.html"), "utf8");
+  assert(!privacyHtml.includes("향후 아래와 같은 제3자 도구를 사용할 수 있습니다"), "Privacy policy must describe AdSense in present tense");
+
   const yeIndexHtml = fs.readFileSync(path.join(DIST, "year-end-tax/index.html"), "utf8");
   assert(yeIndexHtml.includes('id="ye-dday"'), "Missing D-day badge on /year-end-tax/");
   assert(yeIndexHtml.includes("/year-end-tax/education-deduction/"), "Missing education-deduction internal link on /year-end-tax/");
