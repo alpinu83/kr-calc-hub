@@ -714,7 +714,7 @@ function renderSalaryBandNote(manwon, res) {
     return "";
   }
   return `
-    <section class="section-block prose-sheet" aria-label="연봉 ${formatKoreanManwonLabel(manwon)} 구간 해설">
+    <section class="section-block prose-sheet" data-band-note="salary" aria-label="연봉 ${formatKoreanManwonLabel(manwon)} 구간 해설">
       <h2>연봉 ${formatKoreanManwonLabel(manwon)} 구간에서 따로 챙겨 볼 것</h2>
       ${head}
       ${body}

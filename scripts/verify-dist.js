@@ -176,7 +176,7 @@ function verify() {
   assert(!sitemap.includes(`<loc>${BASE_URL}/severance/300-manwon-3-year/</loc>`), "Severance variants must not be in sitemap");
   const keptSample = fs.readFileSync(path.join(DIST, "salary/5000-manwon/index.html"), "utf8");
   assert(!keptSample.includes('content="noindex'), "/salary/5000-manwon/ must stay indexable");
-  assert(keptSample.includes("구간에서 따로 챙겨 볼 것"), "/salary/5000-manwon/ must include its unique band note");
+  assert(keptSample.includes('data-band-note="salary"'), "/salary/5000-manwon/ must include its unique band note");
   assert(sitemap.includes(`<loc>${BASE_URL}/salary/5000-manwon/</loc>`), "Sitemap missing /salary/5000-manwon/");
   const sitemapCount = (sitemap.match(/<loc>/g) || []).length;
   assert(sitemapCount >= 35 && sitemapCount <= 80, `Expected 35-80 sitemap URLs after thin-page cleanup, got ${sitemapCount}`);
