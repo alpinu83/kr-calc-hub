@@ -1663,3 +1663,14 @@ p, li, .subtitle, .dir-card p, .faq-item p, .calc-note, .result-note, .official-
 
 
 
+
+/* 궁금한 세금(FAQ) 작성일·확인일 표시 */
+.guide-meta {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #64748b;
+}
+.official-card .guide-meta {
+  margin-top: 6px;
+}
