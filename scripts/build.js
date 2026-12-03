@@ -380,7 +380,9 @@ function renderLayout({
   faqs,
   priority = "0.7",
   includeInSitemap = true,
-  article = null
+  article = null,
+  appendSiteName = true,
+  featureList = null
 }) {
   const relatedGuidesHtml = renderRelatedGuides(routePath);
   if (relatedGuidesHtml) {
@@ -390,9 +392,31 @@ function renderLayout({
       : bodyHtml + relatedGuidesHtml;
   }
   const canonical = `${BASE_URL}${routePath}`;
+  const fullTitle = appendSiteName ? `${title} · ${DATA.siteName}` : title;
+  const ogImageUrl = `${BASE_URL}/assets/og-image.png`;
+  const publisherOrg = { "@type": "Organization", name: DATA.siteName, url: `${BASE_URL}/` };
   const thinVariant = isThinVariantPage(routePath);
   if (includeInSitemap && !thinVariant) {
     GENERATED_URLS.push({ loc: canonical, priority, title, description });
+  }
+
+  const webAppNode = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: title,
+    description,
+    url: canonical,
+    dateModified: SITEMAP_LASTMOD,
+    applicationCategory: "FinanceApplication",
+    operatingSystem: "All",
+    browserRequirements: "Requires JavaScript",
+    isAccessibleForFree: true,
+    inLanguage: "ko-KR",
+    publisher: publisherOrg,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" }
+  };
+  if (featureList && featureList.length > 0) {
+    webAppNode.featureList = featureList;
   }
 
   const jsonLdGraph = [
@@ -407,28 +431,19 @@ function renderLayout({
           dateModified: article.reviewed || article.published,
           inLanguage: "ko-KR",
           author: { "@type": "Organization", name: DATA.siteName, url: `${BASE_URL}/about/` },
-          publisher: { "@type": "Organization", name: DATA.siteName, url: `${BASE_URL}/` }
+          publisher: publisherOrg
         }
-      : {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      name: title,
-      description,
-      url: canonical,
-      dateModified: SITEMAP_LASTMOD,
-      applicationCategory: "FinanceApplication",
-      operatingSystem: "All",
-      inLanguage: "ko-KR",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" }
-    },
+      : webAppNode,
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
-      name: title,
+      name: fullTitle,
       description,
       url: canonical,
+      image: ogImageUrl,
       dateModified: SITEMAP_LASTMOD,
       inLanguage: "ko-KR",
+      publisher: publisherOrg,
       isPartOf: { "@type": "WebSite", name: DATA.siteName, url: `${BASE_URL}/` }
     }
   ];
@@ -507,15 +522,15 @@ function renderLayout({
     DATA.monetization && DATA.monetization.adsensePublisherId
       ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${escapeHtml(DATA.monetization.adsensePublisherId)}" crossorigin="anonymous"></script>`
       : "";
-  const ogImageUrl = `${BASE_URL}/assets/og-image.png`;
   const ogImageAlt = `${DATA.year} ${DATA.siteName} · 한국 세금·금융·노동 20종 실시간 계산기`;
+  const jsonLdSafe = JSON.stringify(jsonLdGraph).replace(/<\//g, "<\\/");
 
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(title)} · ${escapeHtml(DATA.siteName)}</title>
+  <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <meta name="theme-color" content="#2563eb" />
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
@@ -527,7 +542,7 @@ function renderLayout({
   ${bingVerify}
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="${escapeHtml(DATA.siteName)}" />
-  <meta property="og:title" content="${escapeHtml(title)} · ${escapeHtml(DATA.siteName)}" />
+  <meta property="og:title" content="${escapeHtml(fullTitle)}" />
   <meta property="og:description" content="${escapeHtml(description)}" />
   <meta property="og:url" content="${escapeHtml(canonical)}" />
   <meta property="og:image" content="${escapeHtml(ogImageUrl)}" />
@@ -537,7 +552,7 @@ function renderLayout({
   <meta property="og:image:alt" content="${escapeHtml(ogImageAlt)}" />
   <meta property="og:locale" content="ko_KR" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${escapeHtml(title)} · ${escapeHtml(DATA.siteName)}" />
+  <meta name="twitter:title" content="${escapeHtml(fullTitle)}" />
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />
   <meta name="twitter:image:alt" content="${escapeHtml(ogImageAlt)}" />
@@ -545,7 +560,7 @@ function renderLayout({
   ${ga4Head}
   ${clarityHead}
   ${adsenseHead}
-  <script type="application/ld+json">${JSON.stringify(jsonLdGraph)}</script>
+  <script type="application/ld+json">${jsonLdSafe}</script>
 </head>
 <body>
   <header class="site-header">
@@ -884,6 +899,11 @@ function buildSalaryPages() {
         ${renderTaxTipsSection("salary")}
         ${renderAffiliateCard("salary")}
         ${renderOfficialLinks("salary")}
+        ${renderRelatedCalcs([
+          { title: "2026 연말정산 환급금 계산기", desc: "카드·연금저축·월세·교육비 공제로 13월의 월급 계산", href: "/year-end-tax/" },
+          { title: "신용카드 공제한도 계산기", desc: "총급여 25% 문턱과 2026 자녀 추가한도 확인", href: "/year-end-tax/card-deduction/" },
+          { title: "맞벌이 연말정산 절세 계산기", desc: "부부 부양가족·의료비 최적 몰아주기 탐색", href: "/couple-tax/" }
+        ])}
         ${compareMatrixLinks(null)}
         ${matrixLinks(null)}
         ${renderFaqSection(mainFaqs)}
@@ -1095,6 +1115,7 @@ function buildSalaryPages() {
       }
     ];
     const related = renderRelatedCalcs([
+      { title: "2026 연말정산 환급금 계산기", desc: "2026년 귀속 카드·연금저축·월세·교육비 예상 환급액 계산", href: "/year-end-tax/" },
       { title: "2026 vs 2025·2027 실수령액 비교", desc: "4대보험 인상으로 월급이 얼마나 줄어드는지 확인", href: compareList.includes(manwon) ? `/salary/compare-${manwon}-manwon/` : "/salary/2026-vs-2025/" },
       { title: "퇴직금 계산기", desc: `월급 약 ${Math.round(manwon / 12)}만 원 기준 근속연수별 퇴직금`, href: "/severance/" },
       { title: "프리랜서 3.3% 비교", desc: "같은 금액을 사업소득 3.3%로 받을 때 실수령액", href: "/freelancer/" }
@@ -1812,7 +1833,11 @@ function buildJeonsePage() {
         ${renderAdSlot("calcMid")}
         ${renderTaxTipsSection("jeonse")}
         ${renderAffiliateCard("jeonse")}
-          ${renderOfficialLinks("jeonse")}
+        ${renderOfficialLinks("jeonse")}
+        ${renderRelatedCalcs([
+          { title: "2026 월세 세액공제 계산기", desc: "총급여 8,000만 이하 연 1,000만 원 한도·주말부부 각자 공제 환급액", href: "/year-end-tax/monthly-rent/" },
+          { title: "2026 연말정산 환급금 계산기", desc: "월세·카드·연금저축 통합 예상 환급액 자동 계산", href: "/year-end-tax/" }
+        ])}
         ${renderFaqSection(jeonseFaqs)}
       `
     })
@@ -2945,11 +2970,14 @@ function buildHomePage() {
         <section class="section-block">
           <h2>자주 찾는 구간 바로가기</h2>
           <div class="link-matrix">
-            <a class="matrix-pill" href="/year-end-tax/">2026 연말정산 환급액</a>
-            <a class="matrix-pill" href="/year-end-tax/checklist/">12월 막판 절세 체크리스트</a>
+            <a class="matrix-pill" href="/year-end-tax/">2026 연말정산 환급금 계산기</a>
+            <a class="matrix-pill" href="/year-end-tax/card-deduction/">신용카드 공제한도 계산기</a>
+            <a class="matrix-pill" href="/year-end-tax/pension-irp/">연금저축·IRP 최대 148.5만</a>
+            <a class="matrix-pill" href="/year-end-tax/monthly-rent/">2026 월세 세액공제 계산기</a>
             <a class="matrix-pill" href="/year-end-tax/education-deduction/">2026 교육비 공제 (예체능·대학생)</a>
-            <a class="matrix-pill" href="/year-end-tax/monthly-rent/">2026 월세 공제 (주말부부 포함)</a>
+            <a class="matrix-pill" href="/year-end-tax/medical-deduction/">의료비 세액공제 (3% 초과)</a>
             <a class="matrix-pill" href="/year-end-tax/child-credit/">2026 자녀세액공제 (25·55만)</a>
+            <a class="matrix-pill" href="/year-end-tax/checklist/">12월 막판 절세 체크리스트</a>
             <a class="matrix-pill" href="/couple-tax/">맞벌이 부부 최적 몰아주기</a>
             <a class="matrix-pill" href="/salary/2026-vs-2025/">2026 vs 2025·2027 실수령액 비교</a>
             <a class="matrix-pill" href="/salary/5000-manwon/">연봉 5,000만 원 실수령액</a>
@@ -3525,6 +3553,11 @@ Sitemap: ${BASE_URL}/sitemap.xml
 ## 절세 가이드 & 시즌 핵심 비교표
 - [2026 vs 2025·2027 연봉 실수령액 비교표](${BASE_URL}/salary/2026-vs-2025/): 국민연금 4.5%→4.75%→5.0%, 건강보험 7.19%, 장기요양 인상에 따른 연봉별 월 실수령액 변화 비교
 - [2026 연말정산 12월 막판 절세 체크리스트](${BASE_URL}/year-end-tax/checklist/): 신용·체크카드 25% 황금비율, 연금저축·IRP 900만, 월세·자녀·의료비·교육비 공제별 실제 환급액 비교
+- [2026 연말정산 신용카드 공제 계산기](${BASE_URL}/year-end-tax/card-deduction/): 총급여 25% 문턱, 체크카드 30% 황금비율, 자녀 수별 추가 공제한도(최대 400만 원) 자동 계산
+- [2026 연금저축·IRP 세액공제 계산기](${BASE_URL}/year-end-tax/pension-irp/): 연금저축 600만·IRP 합산 900만 원 납입 시 총급여 5,500만 이하 16.5%(최대 148.5만 원) 환급 계산
+- [2026 월세 세액공제 계산기](${BASE_URL}/year-end-tax/monthly-rent/): 총급여 8,000만 이하 15~17%(연 1,000만 원 한도), 2026 주말부부 각자 공제 환급액 자동 계산
+- [2026 자녀세액공제 계산기](${BASE_URL}/year-end-tax/child-credit/): 2026년 귀속 만 9세 이상 1명 25만·2명 55만·3명 95만 원 공제 및 출산·입양 공제 계산
+- [2026 의료비 세액공제 계산기](${BASE_URL}/year-end-tax/medical-deduction/): 총급여 3% 초과분 15%(지방세 포함 16.5%) 환급액 및 맞벌이 몰아주기 전략
 - [2026 연말정산 교육비 세액공제 (예체능 학원비·대학생)](${BASE_URL}/year-end-tax/education-deduction/): 초등 1·2학년 예체능 학원비 15%(연 300만 한도), 대학생 자녀 교육비 소득요건 폐지(연 900만 한도) 환급액 비교
 - [자동차세 1월 연납 할인 총정리](${BASE_URL}/car-tax/january-prepay/): 1월 16~31일 신청 실효 4.58% 할인, 1,000cc 경차~3,500cc 대형·전기차·11인승 승합차 절약액 비교
 - [2026 하이브리드 자동차세 · 취득세](${BASE_URL}/car-tax/hybrid/): 1.6·2.0·2.5 HEV 배기량 과세 비교 및 2026년 취득세 7% 과세 안내
