@@ -231,6 +231,16 @@ function verify() {
   const rentHtml = fs.readFileSync(path.join(DIST, "year-end-tax/monthly-rent/index.html"), "utf8");
   assert(rentHtml.includes("주말부부") && rentHtml.includes("1,400만"), "Missing weekend-couple and 2027 1,400만 reference note on /year-end-tax/monthly-rent/");
 
+  // 모바일 상단 메뉴 간소화 · 전체 드로어 · 홈 검색/분야 탭 검증
+  assert(homeHtml.includes('id="menu-toggle-btn"') && homeHtml.includes('id="site-drawer"'), "Home missing full-menu drawer controls");
+  assert(homeHtml.includes('class="mobile-quick-nav"'), "Home missing mobile quick nav strip");
+  assert(homeHtml.includes('id="home-calc-search"') && homeHtml.includes('class="home-cat-tabs"'), "Home missing calculator search or category tabs");
+  const drawerLinks = homeHtml.match(/class="drawer-link/g) || [];
+  assert(drawerLinks.length === 20, `Expected 20 calculator links in drawer, got ${drawerLinks.length}`);
+  const mobileQuickLinks = homeHtml.match(/class="mobile-quick-pill/g) || [];
+  assert(mobileQuickLinks.length >= 4 && mobileQuickLinks.length <= 5, `Expected 4-5 mobile quick nav items, got ${mobileQuickLinks.length}`);
+  assert(yeIndexHtml.includes('id="site-drawer"') && yeIndexHtml.includes('class="mobile-quick-nav"'), "Subpages must include drawer and mobile quick nav");
+
   const rss = fs.readFileSync(path.join(DIST, "rss.xml"), "utf8");
   assert(rss.includes("<rss version=\"2.0\""), "Invalid rss.xml header");
   assert(rss.includes(`<link>${BASE_URL}/</link>`), "rss.xml missing channel link");

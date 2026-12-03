@@ -1010,7 +1010,165 @@
     update();
   }
 
+  // 10. Global Mobile/Desktop Navigation Drawer & Home Category/Search Hub
+  function normalizeQuery(str) {
+    return String(str || "").toLowerCase().replace(/\s+/g, "");
+  }
+
+  function initNavigationDrawer() {
+    const toggleBtn = $("menu-toggle-btn");
+    const drawer = $("site-drawer");
+    const closeBtn = $("drawer-close-btn");
+    const searchInput = $("drawer-calc-search");
+    const emptyMsg = $("drawer-search-empty");
+    if (!toggleBtn || !drawer) return;
+
+    const groups = Array.from(drawer.querySelectorAll("[data-drawer-group]"));
+
+    function filterDrawer(query) {
+      const q = normalizeQuery(query);
+      let visibleTotal = 0;
+      groups.forEach((group) => {
+        const links = Array.from(group.querySelectorAll(".drawer-link"));
+        let groupVisible = 0;
+        links.forEach((link) => {
+          const haystack = normalizeQuery(link.textContent + " " + (link.getAttribute("data-keywords") || ""));
+          const show = !q || haystack.includes(q);
+          link.hidden = !show;
+          if (show) groupVisible++;
+        });
+        group.hidden = groupVisible === 0;
+        visibleTotal += groupVisible;
+      });
+      if (emptyMsg) emptyMsg.hidden = visibleTotal > 0;
+    }
+
+    function openDrawer() {
+      drawer.hidden = false;
+      toggleBtn.setAttribute("aria-expanded", "true");
+      document.body.classList.add("drawer-open");
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function closeDrawer(restoreFocus) {
+      if (drawer.hidden) return;
+      drawer.hidden = true;
+      toggleBtn.setAttribute("aria-expanded", "false");
+      document.body.classList.remove("drawer-open");
+      if (searchInput && searchInput.value) {
+        searchInput.value = "";
+        filterDrawer("");
+      }
+      if (restoreFocus !== false) toggleBtn.focus();
+    }
+
+    toggleBtn.addEventListener("click", function () {
+      if (drawer.hidden) openDrawer();
+      else closeDrawer(false);
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function () {
+        closeDrawer(true);
+      });
+    }
+
+    drawer.addEventListener("click", function (e) {
+      if (e.target === drawer) closeDrawer(true);
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !drawer.hidden) closeDrawer(true);
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        filterDrawer(searchInput.value);
+      });
+    }
+  }
+
+  function initHomeHub() {
+    const tabButtons = Array.from(document.querySelectorAll("[data-cat-tab]"));
+    const groups = Array.from(document.querySelectorAll("[data-cat-group]"));
+    const searchInput = $("home-calc-search");
+    const clearBtn = $("home-calc-clear");
+    const emptyBox = $("home-search-empty");
+    const resetBtn = $("home-search-reset");
+    if (!tabButtons.length && !searchInput) return;
+
+    let activeCat = "all";
+
+    function applyFilter() {
+      const q = normalizeQuery(searchInput ? searchInput.value : "");
+      if (clearBtn) clearBtn.hidden = !q;
+
+      let totalVisible = 0;
+      groups.forEach((group) => {
+        const groupId = group.getAttribute("data-cat-group");
+        // 검색어가 있으면 선택한 탭과 무관하게 20종 전체에서 찾아 보여줌
+        const catMatch = q ? true : activeCat === "all" || activeCat === groupId;
+        const cards = Array.from(group.querySelectorAll(".dir-card"));
+        let groupVisible = 0;
+
+        cards.forEach((card) => {
+          const haystack = normalizeQuery(card.textContent + " " + (card.getAttribute("data-keywords") || ""));
+          const show = catMatch && (!q || haystack.includes(q));
+          card.hidden = !show;
+          if (show) groupVisible++;
+        });
+
+        group.hidden = groupVisible === 0;
+        totalVisible += groupVisible;
+      });
+
+      if (emptyBox) emptyBox.hidden = totalVisible > 0;
+    }
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", function () {
+        activeCat = btn.getAttribute("data-cat-tab") || "all";
+        tabButtons.forEach((b) => {
+          const isCurrent = b === btn;
+          b.classList.toggle("active", isCurrent);
+          b.setAttribute("aria-selected", isCurrent ? "true" : "false");
+        });
+        if (searchInput && searchInput.value) {
+          searchInput.value = "";
+        }
+        applyFilter();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener("input", applyFilter);
+    }
+
+    if (clearBtn && searchInput) {
+      clearBtn.addEventListener("click", function () {
+        searchInput.value = "";
+        applyFilter();
+        searchInput.focus();
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        activeCat = "all";
+        if (searchInput) searchInput.value = "";
+        tabButtons.forEach((b) => {
+          const isAll = b.getAttribute("data-cat-tab") === "all";
+          b.classList.toggle("active", isAll);
+          b.setAttribute("aria-selected", isAll ? "true" : "false");
+        });
+        applyFilter();
+      });
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    initNavigationDrawer();
+    initHomeHub();
     initSalary();
     initFreelancer();
     initStockTax();
