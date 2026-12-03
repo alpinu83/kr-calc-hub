@@ -91,6 +91,8 @@ function verify() {
     "eitc/index.html",
     "eitc/dual-2500/index.html",
     "weekly-holiday/2027-minimum-wage/index.html",
+    "guide/index.html",
+    "guide/refund-decreased/index.html",
     "assets/styles.css",
     "assets/wage-tax-table-2026.js",
     "assets/calculators.js",
@@ -178,6 +180,14 @@ function verify() {
   assert(!keptSample.includes('content="noindex'), "/salary/5000-manwon/ must stay indexable");
   assert(keptSample.includes('data-band-note="salary"'), "/salary/5000-manwon/ must include its unique band note");
   assert(sitemap.includes(`<loc>${BASE_URL}/salary/5000-manwon/</loc>`), "Sitemap missing /salary/5000-manwon/");
+  // 궁금한 세금(FAQ): 목록·글은 색인, 홈과 관련 계산기에 연결
+  assert(sitemap.includes(`<loc>${BASE_URL}/guide/</loc>`), "Sitemap missing /guide/");
+  assert(sitemap.includes(`<loc>${BASE_URL}/guide/refund-decreased/</loc>`), "Sitemap missing /guide/refund-decreased/");
+  const guideHtml = fs.readFileSync(path.join(DIST, "guide/refund-decreased/index.html"), "utf8");
+  assert(!guideHtml.includes('content="noindex'), "Guide article must be indexable");
+  assert(guideHtml.includes('"@type":"Article"') || guideHtml.includes('"@type": "Article"'), "Guide article must use Article JSON-LD");
+  assert(fs.readFileSync(path.join(DIST, "index.html"), "utf8").includes("data-home-guides"), "Home must show recent guides");
+  assert(fs.readFileSync(path.join(DIST, "year-end-tax/index.html"), "utf8").includes("data-related-guides"), "/year-end-tax/ must link related guides");
   const sitemapCount = (sitemap.match(/<loc>/g) || []).length;
   assert(sitemapCount >= 35 && sitemapCount <= 80, `Expected 35-80 sitemap URLs after thin-page cleanup, got ${sitemapCount}`);
 

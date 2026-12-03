@@ -11,6 +11,18 @@ const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "rates-2026.json"), "utf8"));
 const TAX_TIPS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "tax-tips-2026.json"), "utf8"));
+const GUIDES_FILE = path.join(ROOT, "data", "guides-2026.json");
+const GUIDES = (fs.existsSync(GUIDES_FILE) ? JSON.parse(fs.readFileSync(GUIDES_FILE, "utf8")).guides || [] : [])
+  .slice()
+  .sort((a, b) => String(b.published).localeCompare(String(a.published)));
+const GUIDE_LABEL = "궁금한 세금(FAQ)";
+const GUIDE_CALC_LABELS = {
+  "year-end-tax": "연말정산", "couple-tax": "맞벌이", "business-tax": "종합소득세", salary: "연봉",
+  "transfer-tax": "양도세", "inheritance-tax": "상속세", "gift-tax": "증여세", "real-estate": "취등록세",
+  severance: "퇴직금", unemployment: "실업급여", "weekly-holiday": "주휴수당", freelancer: "프리랜서",
+  "stock-tax": "해외주식", jeonse: "전월세", vat: "부가세", "financial-tax": "금융소득", "car-tax": "자동차세",
+  "other-income": "기타소득", "holding-tax": "보유세", eitc: "근로장려금"
+};
 
 const BASE_URL = DATA.siteUrl.replace(/\/+$/, "");
 const BASE_PATH = (() => {
@@ -302,6 +314,31 @@ function renderResultActions(prefix) {
         </div>`;
 }
 
+function guideCard(gd, withMeta) {
+  const tag = GUIDE_CALC_LABELS[gd.calc] || "";
+  return `<a class="official-card" href="/guide/${escapeHtml(gd.slug)}/">
+          <strong>${escapeHtml(gd.title)} <span aria-hidden="true">→</span></strong>
+          <span>${escapeHtml(gd.summary)}</span>${withMeta ? `
+          <span class="guide-meta">${tag ? `${escapeHtml(tag)} · ` : ""}작성 ${escapeHtml(gd.published)} · 최종 확인 ${escapeHtml(gd.reviewed)}</span>` : ""}
+        </a>`;
+}
+
+/* 계산기 페이지 안 '관련 궁금한 세금' (공식 사이트 바로가기 바로 앞에 자동 삽입) */
+function renderRelatedGuides(routePath) {
+  const seg = String(routePath || "").split("/").filter(Boolean)[0];
+  if (!seg || seg === "guide" || !GUIDES.length) return "";
+  const list = GUIDES.filter((gd) => gd.calc === seg || (gd.alsoCalcs || []).includes(seg)).slice(0, 3);
+  if (!list.length) return "";
+  return `
+    <section class="section-block" data-related-guides aria-label="관련 ${GUIDE_LABEL}">
+      <h2>이 계산기와 관련된 궁금한 세금</h2>
+      <div class="official-grid">
+        ${list.map((gd) => guideCard(gd, false)).join("")}
+      </div>
+      <a class="official-more" href="/guide/">${GUIDE_LABEL} 전체 보기 →</a>
+    </section>`;
+}
+
 /* 검색 노출 정책: 금액만 바꾼 하위 페이지는 noindex + 사이트맵 제외 (애드센스 '가치가 낮은 콘텐츠' 대응).
    허브(1단계) 페이지와 아래 주제형·대표 하위 페이지만 색인합니다. 페이지 자체는 유지되어 허브 표와 링크로 계속 이용할 수 있습니다. */
 const INDEXED_SUBPAGES = new Set([
@@ -325,6 +362,7 @@ const INDEXED_SUBPAGES = new Set([
 ]);
 
 function isThinVariantPage(routePath) {
+  if (String(routePath || "").startsWith("/guide/")) return false;
   const depth = String(routePath || "").split("/").filter(Boolean).length;
   return depth >= 2 && !INDEXED_SUBPAGES.has(routePath);
 }
@@ -338,8 +376,16 @@ function renderLayout({
   bodyHtml,
   faqs,
   priority = "0.7",
-  includeInSitemap = true
+  includeInSitemap = true,
+  article = null
 }) {
+  const relatedGuidesHtml = renderRelatedGuides(routePath);
+  if (relatedGuidesHtml) {
+    const officialMark = '<section class="section-block official-links"';
+    bodyHtml = bodyHtml.includes(officialMark)
+      ? bodyHtml.replace(officialMark, relatedGuidesHtml + "\n    " + officialMark)
+      : bodyHtml + relatedGuidesHtml;
+  }
   const canonical = `${BASE_URL}${routePath}`;
   const thinVariant = isThinVariantPage(routePath);
   if (includeInSitemap && !thinVariant) {
@@ -347,7 +393,20 @@ function renderLayout({
   }
 
   const jsonLdGraph = [
-    {
+    article
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: title,
+          description,
+          url: canonical,
+          datePublished: article.published,
+          dateModified: article.reviewed || article.published,
+          inLanguage: "ko-KR",
+          author: { "@type": "Organization", name: DATA.siteName, url: `${BASE_URL}/about/` },
+          publisher: { "@type": "Organization", name: DATA.siteName, url: `${BASE_URL}/` }
+        }
+      : {
       "@context": "https://schema.org",
       "@type": "WebApplication",
       name: title,
@@ -406,7 +465,8 @@ function renderLayout({
     { id: "inheritance-tax", label: "상속세", href: "/inheritance-tax/" },
     { id: "gift-tax", label: "증여세", href: "/gift-tax/" },
     { id: "real-estate", label: "취등록세", href: "/real-estate/" },
-    { id: "tips", label: "절세꿀팁", href: "/tips/" }
+    { id: "tips", label: "절세꿀팁", href: "/tips/" },
+    ...(GUIDES.length ? [{ id: "guide", label: GUIDE_LABEL, href: "/guide/" }] : [])
   ];
 
   const breadcrumbHtml =
@@ -2850,6 +2910,14 @@ function buildHomePage() {
 
         ${renderAdSlot("homeMid")}
 
+        ${GUIDES.length ? `<section class="section-block" data-home-guides aria-label="최근 올라온 ${GUIDE_LABEL}">
+          <h2>최근 올라온 궁금한 세금</h2>
+          <div class="official-grid">
+            ${GUIDES.slice(0, 3).map((gd) => guideCard(gd, true)).join("")}
+          </div>
+          <a class="official-more" href="/guide/">${GUIDE_LABEL} 전체 보기 →</a>
+        </section>` : ""}
+
         <section class="section-block official-links">
           <h2>신고·신청은 공식 사이트에서</h2>
           <div class="official-grid">
@@ -2884,6 +2952,108 @@ function buildHomePage() {
             <a class="matrix-pill" href="/stock-tax/1000-manwon/">해외주식 1,000만 원 양도세</a>
             <a class="matrix-pill" href="/gift-tax/adult-child-1-eok/">성년 자녀 1억 증여세</a>
             <a class="matrix-pill" href="/real-estate/6-eok/">6억 아파트 취등록세</a>
+          </div>
+        </section>
+      `
+    })
+  );
+}
+
+/* 궁금한 세금(FAQ): 질문형 해설 글 목록(/guide/)과 개별 글(/guide/{slug}/) */
+function renderGuideBlock(block) {
+  if (block.type === "h2") return `<h2>${escapeHtml(block.text)}</h2>`;
+  if (block.type === "p") return `<p>${block.html}</p>`;
+  if (block.type === "ul") return `<ul>${block.items.map((it) => `<li>${escapeHtml(it)}</li>`).join("")}</ul>`;
+  return "";
+}
+
+function buildGuidePages() {
+  if (!GUIDES.length) return;
+  GUIDES.forEach((gd) => {
+    const routePath = `/guide/${gd.slug}/`;
+    const parts = [];
+    let prose = [];
+    const flush = () => {
+      if (prose.length) parts.push(`<section class="section-block prose-sheet">${prose.join("\n")}</section>`);
+      prose = [];
+    };
+    gd.sections.forEach((block) => {
+      if (block.type === "table") {
+        flush();
+        parts.push(
+          renderCompareTable({
+            title: block.title,
+            subtitle: block.subtitle,
+            headers: block.headers.map((h) => ({ label: h })),
+            rows: block.rows.map((cells) => ({ cells }))
+          })
+        );
+      } else {
+        prose.push(renderGuideBlock(block));
+      }
+    });
+    flush();
+    const others = GUIDES.filter((o) => o.slug !== gd.slug).slice(0, 4);
+    writePage(
+      routePath,
+      renderLayout({
+        routePath,
+        title: gd.title,
+        description: gd.summary,
+        activeNav: "guide",
+        priority: "0.8",
+        article: gd,
+        breadcrumbs: [
+          { label: "홈", href: "/" },
+          { label: GUIDE_LABEL, href: "/guide/" },
+          { label: gd.title, href: routePath }
+        ],
+        bodyHtml: `
+          <header class="page-head">
+            <div class="page-head-row">
+              <h1>${escapeHtml(gd.title)}</h1>
+            </div>
+            <p class="subtitle">${escapeHtml(gd.summary)}</p>
+            <p class="guide-meta">${escapeHtml(GUIDE_CALC_LABELS[gd.calc] || "")} · 작성 ${escapeHtml(gd.published)} · 최종 확인 ${escapeHtml(gd.reviewed)}</p>
+          </header>
+          ${parts[0] || ""}
+          ${renderAdSlot("pseoMid")}
+          ${parts.slice(1).join("\n")}
+          <section class="section-block prose-sheet" aria-label="근거">
+            <h2>근거와 확인 기준</h2>
+            <ul>${(gd.sources || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
+            <p>${escapeHtml(gd.reviewed)} 기준으로 확인한 내용입니다. 개인 상황에 따라 결과가 다를 수 있으니 회사 연말정산 담당자나 국세청 상담센터(126)에서 한 번 더 확인하세요.</p>
+          </section>
+          ${renderRelatedCalcs(gd.related || [])}
+          ${others.length ? `<section class="section-block" aria-label="다른 ${GUIDE_LABEL}"><h2>다른 궁금한 세금</h2><div class="official-grid">${others.map((o) => guideCard(o, false)).join("")}</div></section>` : ""}
+        `
+      })
+    );
+  });
+
+  writePage(
+    "/guide/",
+    renderLayout({
+      routePath: "/guide/",
+      title: `${GUIDE_LABEL} · 계산기만으로 풀리지 않는 세금 질문`,
+      description: "연말정산 환급, 연봉 실수령액, 퇴직금·실업급여처럼 자주 묻는 세금 질문을 법령 근거와 직접 계산한 예시로 풀어 둔 글 모음입니다.",
+      activeNav: "guide",
+      priority: "0.8",
+      breadcrumbs: [
+        { label: "홈", href: "/" },
+        { label: GUIDE_LABEL, href: "/guide/" }
+      ],
+      bodyHtml: `
+        <header class="page-head">
+          <div class="page-head-row">
+            <h1>${GUIDE_LABEL}</h1>
+            <span class="meta-tag">${GUIDES.length}편</span>
+          </div>
+          <p class="subtitle">계산기만으로는 풀리지 않는 질문을 하나씩 정리했습니다. 글마다 근거 법령과 마지막 확인 날짜를 적어 둡니다.</p>
+        </header>
+        <section class="section-block" aria-label="${GUIDE_LABEL} 글 목록">
+          <div class="official-grid">
+            ${GUIDES.map((gd) => guideCard(gd, true)).join("")}
           </div>
         </section>
       `
@@ -3395,6 +3565,7 @@ function main() {
     formatKoreanManwonLabel
   });
   buildTipsPage();
+  buildGuidePages();
   buildLinksPage();
   buildTrustPages();
   writeSeoFiles();
