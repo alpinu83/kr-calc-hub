@@ -205,7 +205,7 @@ function verify() {
     assert(html.includes(`data-band-note="${note}"`), `/${route} missing unique note`);
   }
   const bizOver = fs.readFileSync(path.join(DIST, "business-tax/20000-manwon/index.html"), "utf8");
-  assert(bizOver.includes("단순경비율(64.1%)을 쓸 수 없습니다"), "Business 2억 page must warn that simple expense rate does not apply");
+  assert(bizOver.replace(/&nbsp;|\u00a0|\s/g, "").includes("단순경비율(64.1%)을쓸수없습니다"), "Business 2억 page must warn that simple expense rate does not apply");
   const homeHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
   if (DATA.monetization && DATA.monetization.adsensePublisherId) {
     assert(homeHtml.includes("adsbygoogle.js"), "Home must keep the AdSense script");
