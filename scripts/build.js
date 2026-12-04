@@ -361,7 +361,13 @@ const INDEXED_SUBPAGES = new Set([
   "/car-tax/january-prepay/",
   "/car-tax/hybrid/",
   "/car-tax/ev/",
-  "/car-tax/van-11/"
+  "/car-tax/van-11/",
+  /* 검색 수요 근거(서치콘솔 11/03~11/30 클릭·노출 상위)로 고유 해설을 붙여 다시 색인하는 페이지 (12/4) */
+  "/car-tax/2500cc/",
+  "/holding-tax/20-eok/",
+  "/business-tax/20000-manwon/",
+  "/year-end-tax/3000-manwon/",
+  "/year-end-tax/3500-manwon/"
 ]);
 
 function isThinVariantPage(routePath) {

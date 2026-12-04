@@ -670,6 +670,27 @@ module.exports = function buildExtendedPages(ctx) {
       );
     });
 
+    /* 검색 클릭이 나온 연봉 3,000·3,500 페이지 전용 해설: 결정세액이 0원이 되는 지점 이후엔 환급이 더 늘지 않음 */
+    function renderYearEndBandNote(m, label, mid) {
+      if (m !== 3000 && m !== 3500) return "";
+      const p = { gross: m * 10000, dependents: 1, creditCard: 1200 * 10000, debitCash: 600 * 10000 };
+      const noPension = Calc.calcYearEndTax({ ...p, pensionIrp: 0 });
+      const morePension = Calc.calcYearEndTax({ ...p, pensionIrp: 600 * 10000 });
+      const shifted = Calc.calcYearEndTax({ ...p, creditCard: 600 * 10000, debitCash: 1200 * 10000, pensionIrp: 300 * 10000 });
+      const won = (r) => Calc.formatWon(Math.abs(r.refundAmount));
+      const body = mid.determinedTotalTax === 0
+        ? `<p>연봉 ${label}이면 기본 가정(카드 1,800만 원·연금저축 300만 원)에서 이미 <strong>결정세액이 0원</strong>입니다. 이때 환급은 1년 동안 월급에서 떼인 세금(${Calc.formatWon(mid.prepaidTax)})을 전부 돌려받는 것이 최대입니다.</p>
+          <p>연금저축을 하나도 안 넣었다면 환급은 ${won(noPension)}이지만, 300만 원을 넣으면 ${won(mid)}으로 늘어납니다. 그런데 600만 원으로 늘려도 ${won(morePension)}으로 같습니다. 더 깎을 세금이 남아 있지 않기 때문입니다. 이 연봉대에서는 연금저축을 공제용으로 많이 넣기보다, 결정세액을 0원으로 만드는 데까지만 챙기면 충분합니다.</p>`
+        : `<p>연봉 ${label}이면 기본 가정(카드 1,800만 원·연금저축 300만 원)에서 결정세액이 <strong>${Calc.formatWon(mid.determinedTotalTax)}</strong> 남고, 예상 환급은 ${won(mid)}입니다.</p>
+          <p>연금저축을 300만 원 더 넣으면(총 600만 원) 결정세액이 ${Calc.formatWon(morePension.determinedTotalTax)}이 되어 환급이 <strong>${won(morePension)}</strong>으로 늘고, 같은 지출 중 신용카드 600만 원을 체크카드로 돌리면 ${won(shifted)}이 됩니다. 결정세액이 0원이 된 뒤에는 공제를 더 받아도 돌려받을 세금이 없으니, 남은 결정세액만큼만 준비하는 것이 효율적입니다.</p>`;
+      return `
+        <section class="section-block prose-sheet" data-band-note="year-end-tax" aria-label="연봉 ${label} 연말정산 해설">
+          <h2>연봉 ${label}, 환급이 더 늘지 않는 지점</h2>
+          ${body}
+          <p class="muted small">계산 기준: 1인 가구, 근로소득 간이세액표 100% 원천징수 추정. 실제 기납부세액은 원천징수영수증에서 확인하세요.</p>
+        </section>`;
+    }
+
     grossPresets.forEach((m, idx) => {
       const label = formatKoreanManwonLabel(m);
       const shortGross = m === 10000 ? "1억" : String(m);
@@ -751,6 +772,7 @@ module.exports = function buildExtendedPages(ctx) {
             ${renderWidget(m)}
             ${renderAdSlot("pseoMid")}
             ${cmp}
+            ${renderYearEndBandNote(m, label, mid)}
             ${topicMatrixLinks(null)}
             ${renderTaxTipsSection("yearEndTax")}
             ${renderAffiliateCard("yearEndTax")}
@@ -1124,9 +1146,47 @@ module.exports = function buildExtendedPages(ctx) {
       })
     );
 
+    /* 매출 구간별 단순경비율 적용 가능 여부 (인적용역 프리랜서 기준, 소득세법 시행령 제143조 제4항·제208조 제5항).
+       7,500만 원 이상이면 신규 사업자라도 단순경비율을 쓸 수 없으므로 장부(실제 경비) 기준 결과를 함께 보여 줍니다. */
+    const BIZ_SIMPLE_PREV_LIMIT = 3600; // 직전 연도 수입금액(만 원) 미만: 인적용역 경비율 기준
+    const BIZ_BOOK_LIMIT = 7500; // 해당 연도 수입금액(만 원) 미만: 인적용역 기장의무 기준
+    function renderBizRateNote(m, label, res) {
+      const scen = [
+        { lbl: "단순경비율 64.1% (참고값)", r: res, cur: m < BIZ_BOOK_LIMIT },
+        { lbl: "장부 · 실제 경비 40%", r: Calc.calcBusinessIncomeTax({ revenue: m * 10000, expenseMode: "actual", actualExpenses: m * 10000 * 0.4, dependents: 1, autoPrepaid33: true }), cur: m >= BIZ_BOOK_LIMIT },
+        { lbl: "장부 · 실제 경비 20%", r: Calc.calcBusinessIncomeTax({ revenue: m * 10000, expenseMode: "actual", actualExpenses: m * 10000 * 0.2, dependents: 1, autoPrepaid33: true }), cur: false }
+      ];
+      let verdict;
+      if (m >= BIZ_BOOK_LIMIT) {
+        verdict = `<p><strong>연 매출 ${label}은 ②의 ${formatKoreanManwonLabel(BIZ_BOOK_LIMIT)} 기준 이상이라, 올해 처음 시작한 사업자라도 단순경비율(64.1%)을 쓸 수 없습니다.</strong> 위 계산기의 단순경비율 결과는 비교용 참고값이고, 실제 신고는 장부(실제 경비)나 기준경비율로 해야 합니다. 직전 연도 수입도 ${formatKoreanManwonLabel(BIZ_BOOK_LIMIT)} 이상이었다면 복식부기의무자입니다.</p>
+        <p>경비 증빙을 얼마나 갖췄느냐에 따라 세금이 크게 갈립니다. 실제 경비가 매출의 40%이면 결정세액은 <strong>${Calc.formatWon(scen[1].r.totalTax)}</strong>, 20%이면 <strong>${Calc.formatWon(scen[2].r.totalTax)}</strong>으로, 단순경비율 참고값(${Calc.formatWon(res.totalTax)})보다 많습니다.</p>`;
+      } else if (m >= BIZ_SIMPLE_PREV_LIMIT) {
+        verdict = `<p>연 매출 ${label}은 ②는 충족하지만, <strong>작년에도 ${formatKoreanManwonLabel(BIZ_SIMPLE_PREV_LIMIT)} 이상 벌었다면 ①에 걸려 단순경비율 대상이 아닙니다</strong>(기준경비율 또는 장부). 위 단순경비율 결과는 올해 처음 시작했거나 작년 수입이 ${formatKoreanManwonLabel(BIZ_SIMPLE_PREV_LIMIT)} 미만인 경우에만 맞습니다.</p>`;
+      } else {
+        verdict = `<p>연 매출 ${label}은 두 기준 모두 아래라 대부분 단순경비율 대상입니다. 다만 의사·변호사·세무사 같은 전문직과 현금영수증 가맹 의무를 지키지 않은 사업자는 수입과 관계없이 제외됩니다.</p>`;
+      }
+      const table = renderCompareTable({
+        title: `연 매출 ${label} 신고 방식별 종합소득세 비교`,
+        subtitle: "인적공제 1명·3.3% 기납부 기준입니다. 장부 신고는 증빙이 있는 실제 경비만 인정됩니다.",
+        headers: [{ label: "신고 방식" }, { label: "사업소득금액", num: true }, { label: "결정세액 합계", num: true }, { label: "5월 정산액", num: true }],
+        rows: scen.map((s) => ({ current: s.cur, cells: [s.lbl, Calc.formatWon(s.r.businessIncome), Calc.formatWon(s.r.totalTax), (s.r.balanceDue < 0 ? "환급 " : "납부 ") + Calc.formatWon(Math.abs(s.r.balanceDue))] }))
+      });
+      return `
+        <section class="section-block prose-sheet" data-band-note="business-tax" aria-label="연 매출 ${label} 단순경비율 적용 여부">
+          <h2>연 매출 ${label}, 단순경비율을 쓸 수 있을까</h2>
+          <p>장부 없이 신고할 때 쓰는 단순경비율은 누구나 쓸 수 있는 것이 아닙니다. 강사·작가·디자이너 같은 인적용역 프리랜서는 ① 올해 처음 사업을 시작했거나 작년 수입이 ${formatKoreanManwonLabel(BIZ_SIMPLE_PREV_LIMIT)} 미만이고, ② 올해 수입도 ${formatKoreanManwonLabel(BIZ_BOOK_LIMIT)} 미만이어야 합니다.</p>
+          ${verdict}
+        </section>
+        ${table}
+        <p class="muted small">근거: 소득세법 시행령 제143조 제4항(단순경비율 적용대상자)·제208조 제5항(간편장부대상자), 국세청 「기장의무 판단」 안내. 인적용역(부가가치세법 시행령 제42조 제1호) 기준이며, 업종에 따라 기준 금액이 다릅니다.</p>`;
+    }
+
     revPresets.forEach((m, idx) => {
       const label = formatKoreanManwonLabel(m);
       const res = Calc.calcBusinessIncomeTax({ revenue: m * 10000, expenseMode: "simple", expenseRate: 64.1, dependents: 1, autoPrepaid33: true });
+      const overBook = m >= BIZ_BOOK_LIMIT;
+      const book40 = Calc.calcBusinessIncomeTax({ revenue: m * 10000, expenseMode: "actual", actualExpenses: m * 10000 * 0.4, dependents: 1, autoPrepaid33: true });
+      const bizNote = renderBizRateNote(m, label, res);
       const prev = idx > 0 ? { href: `/business-tax/${revPresets[idx - 1]}-manwon/`, label: `매출 ${formatKoreanManwonLabel(revPresets[idx - 1])}` } : null;
       const next = idx < revPresets.length - 1 ? { href: `/business-tax/${revPresets[idx + 1]}-manwon/`, label: `매출 ${formatKoreanManwonLabel(revPresets[idx + 1])}` } : null;
       const cmp = renderCompareTable({
@@ -1157,8 +1217,12 @@ module.exports = function buildExtendedPages(ctx) {
         `/business-tax/${m}-manwon/`,
         renderLayout({
           routePath: `/business-tax/${m}-manwon/`,
-          title: `연 매출 ${label} 사업소득금액 · 종합소득세 (${Calc.formatWon(res.totalTax)})`,
-          description: `프리랜서·개인사업자 연 매출 ${label}(경비율 64.1% 기준) 사업소득금액은 ${Calc.formatWon(res.businessIncome)}, 결정세액은 ${Calc.formatWon(res.totalTax)}입니다.`,
+          title: overBook
+            ? `연 매출 ${label} 종합소득세 · 단순경비율 안 되는 구간 (장부 기준 비교)`
+            : `연 매출 ${label} 사업소득금액 · 종합소득세 (${Calc.formatWon(res.totalTax)})`,
+          description: overBook
+            ? `연 매출 ${label}은 단순경비율 대상이 아닙니다. 실제 경비 40% 장부 신고 기준 결정세액은 ${Calc.formatWon(book40.totalTax)}이며, 경비율·증빙에 따른 차이를 비교해 보세요.`
+            : `프리랜서·개인사업자 연 매출 ${label}(경비율 64.1% 기준) 사업소득금액은 ${Calc.formatWon(res.businessIncome)}, 결정세액은 ${Calc.formatWon(res.totalTax)}입니다.`,
           activeNav: "business-tax",
           priority: "0.75",
           breadcrumbs: [
@@ -1170,11 +1234,14 @@ module.exports = function buildExtendedPages(ctx) {
           bodyHtml: `
             <header class="page-head">
               <h1>연 매출 ${label} 사업소득금액 · 종합소득세</h1>
-              <p class="subtitle">프리랜서 대표 단순경비율(64.1%) 적용 시 사업소득금액은 <strong>${Calc.formatWon(res.businessIncome)}</strong>, 결정세액은 <strong>${Calc.formatWon(res.totalTax)}</strong>입니다.</p>
+              <p class="subtitle">${overBook
+                ? `이 매출은 단순경비율을 쓸 수 없는 구간입니다. 실제 경비 40% 장부 신고 기준 결정세액은 <strong>${Calc.formatWon(book40.totalTax)}</strong>이고, 단순경비율(64.1%) 참고값은 ${Calc.formatWon(res.totalTax)}입니다.`
+                : `프리랜서 대표 단순경비율(64.1%) 적용 시 사업소득금액은 <strong>${Calc.formatWon(res.businessIncome)}</strong>, 결정세액은 <strong>${Calc.formatWon(res.totalTax)}</strong>입니다.`}</p>
             </header>
             ${renderWidget(m)}
             ${renderAdSlot("pseoMid")}
             ${cmp}
+            ${bizNote}
             ${renderTaxTipsSection("businessTax")}
             ${renderAffiliateCard("businessTax")}
             ${renderPartnerCard("businessTax")}
@@ -2245,6 +2312,25 @@ module.exports = function buildExtendedPages(ctx) {
       })
     );
 
+    /* 검색 수요가 확인된 2,500cc 페이지 전용 해설 (숫자는 계산 모듈 결과) */
+    function renderCar2500Note(c) {
+      const at = (cc, age = 1) => Calc.calcCarTax({ carType: "passenger", cc, carAge: age, prepayMonth: 1, carPrice: c.price * 10000 });
+      const me = at(c.cc);
+      const c2000 = at(1998);
+      const c3000 = at(2996);
+      const perCc = Math.round(me.annualCarTax / 1.3 / c.cc);
+      const a8 = at(c.cc, 8);
+      const a12 = at(c.cc, 12);
+      return `
+        <section class="section-block prose-sheet" data-band-note="car-tax" aria-label="2,500cc 자동차세 해설">
+          <h2>2,500cc 자동차세, 2,000cc·3,000cc와 얼마나 다를까</h2>
+          <p>비영업용 승용차는 1,600cc를 넘으면 배기량 1cc마다 같은 세율(cc당 ${perCc}원, 지방교육세 30% 별도)이 붙어 배기량에 정비례합니다. 그래서 ${c.label}(${c.cc.toLocaleString("ko-KR")}cc)의 신차 기준 연 자동차세 <strong>${Calc.formatWon(me.annualCarTax)}</strong>은 2,000cc급(${Calc.formatWon(c2000.annualCarTax)})보다 <strong>${Calc.formatWon(me.annualCarTax - c2000.annualCarTax)}</strong> 많고, 3,000cc급(${Calc.formatWon(c3000.annualCarTax)})보다 ${Calc.formatWon(c3000.annualCarTax - me.annualCarTax)} 적습니다. 차 값은 세액에 영향을 주지 않습니다.</p>
+          <p>오래 탈수록 줄어듭니다. 3년 차부터 해마다 5%씩 경감되어 8년 차에는 ${Calc.formatWon(a8.annualCarTax)}, 12년 차 이상이면 절반인 ${Calc.formatWon(a12.annualCarTax)}입니다. 중고차를 살 때는 최초 등록일 기준 차령으로 계산합니다.</p>
+          <p>6월·12월에 나눠 내는 대신 1월에 1년 치를 한 번에 내면(연납) 신차 기준 <strong>${Calc.formatWon(me.prepayDiscount)}</strong>을 덜 냅니다. 위택스나 관할 지자체에서 신청할 수 있습니다.</p>
+          <p class="muted small">근거: 지방세법 제127조(자동차세 세율), 제151조(지방교육세), 위 계산기 결과. ${DATA.year}년 기준이며 연납 할인율은 해마다 달라질 수 있습니다.</p>
+        </section>`;
+    }
+
     carPresets.forEach((c, idx) => {
       const r1 = Calc.calcCarTax({ carType: c.type, cc: c.cc, carAge: 1, prepayMonth: 1, carPrice: c.price * 10000 });
       const prev = idx > 0 ? { href: `/car-tax/${carPresets[idx - 1].slug}/`, label: carPresets[idx - 1].label } : null;
@@ -2317,6 +2403,7 @@ module.exports = function buildExtendedPages(ctx) {
             ${renderAdSlot("pseoMid")}
             ${cmp}
             ${prepayCmp}
+            ${c.slug === "2500cc" ? renderCar2500Note(c) : ""}
             ${renderTaxTipsSection("carTax")}
             ${renderAffiliateCard("carTax")}
             ${renderOfficialLinks("carTax")}
@@ -2603,6 +2690,27 @@ module.exports = function buildExtendedPages(ctx) {
       })
     );
 
+    /* 검색 수요가 확인된 공시가 20억 페이지 전용 해설: 1주택 고령자·장기보유 세액공제 효과 */
+    function renderHolding20Note(p) {
+      const cases = [[45, 5], [60, 5], [45, 15], [65, 10], [70, 15]].map(([age, years]) => ({ age, years, r: Calc.calcHoldingTax({ officialPrice: p * 1e8, isOneHome: true, ownerAge: age, holdYears: years }) }));
+      const base = cases[0].r;
+      const best = cases[cases.length - 1].r;
+      const table = renderCompareTable({
+        title: `공시가격 ${p}억 원 1주택, 나이·보유 기간별 보유세`,
+        subtitle: "재산세는 나이·보유 기간과 관계없이 같고, 종부세만 세액공제(최대 80%)로 줄어듭니다.",
+        headers: [{ label: "소유자 나이 · 보유 기간" }, { label: "종부세 세액공제", num: true }, { label: "종부세 등", num: true }, { label: "연간 총 보유세", num: true }],
+        rows: cases.map((x, i) => ({ current: i === 0, cells: [`${x.age}세 · ${x.years}년 보유`, `${Math.round(x.r.creditRate * 100)}%`, Calc.formatWon(x.r.totalJongbuTax), Calc.formatWon(x.r.totalHoldingTax)] }))
+      });
+      return `
+        <section class="section-block prose-sheet" data-band-note="holding-tax" aria-label="공시가격 ${p}억 원 1주택 세액공제 해설">
+          <h2>같은 ${p}억 집이라도 종부세가 ${Math.round(base.totalJongbuTax / Math.max(1, best.totalJongbuTax))}배 차이 나는 이유</h2>
+          <p>1세대 1주택자는 종부세를 계산할 때 공시가격에서 12억 원을 먼저 빼고, 남은 세액에서 <strong>고령자 공제(60세 이상)</strong>와 <strong>장기보유 공제(5년 이상)</strong>를 합쳐 최대 80%까지 깎아 줍니다. 재산세(연 ${Calc.formatWon(base.totalPropertyTax)})는 그대로입니다.</p>
+          <p>그래서 45세·5년 보유자의 종부세는 ${Calc.formatWon(base.totalJongbuTax)}이지만, 70세·15년 보유자는 ${Calc.formatWon(best.totalJongbuTax)}만 냅니다. 부모님 집이나 오래 산 집의 보유세를 볼 때는 나이와 취득일을 꼭 넣어 계산해야 합니다. 두 공제는 1세대 1주택일 때만 적용되고, 다주택이면 받을 수 없습니다.</p>
+        </section>
+        ${table}
+        <p class="muted small">근거: 종합부동산세법 제8조(과세표준, 1세대 1주택 12억 원 공제)·제9조(고령자·장기보유 세액공제, 합계 80% 한도). 계산은 위 계산기와 같은 ${DATA.year}년 공정시장가액비율 기준입니다.</p>`;
+    }
+
     prices.forEach((p, idx) => {
       const r1 = Calc.calcHoldingTax({ officialPrice: p * 1e8, isOneHome: true, ownerAge: 45, holdYears: 5 });
       const rMulti = Calc.calcHoldingTax({ officialPrice: p * 1e8, isOneHome: false, isThreePlus: false });
@@ -2644,6 +2752,7 @@ module.exports = function buildExtendedPages(ctx) {
             ${renderWidget(p)}
             ${renderAdSlot("pseoMid")}
             ${cmp}
+            ${p === 20 ? renderHolding20Note(p) : ""}
             ${renderTaxTipsSection("holdingTax")}
             ${renderAffiliateCard("holdingTax")}
             ${renderOfficialLinks("holdingTax")}

@@ -197,6 +197,15 @@ function verify() {
     assert(thinHtml.includes('content="noindex'), `${rel} must be noindex`);
     assert(!thinHtml.includes("adsbygoogle"), `noindex page ${rel} must not carry AdSense code`);
   }
+  // 검색 수요 페이지 재색인(12/4): 색인 가능 + 사이트맵 포함 + 고유 해설 존재
+  for (const [route, note] of [["car-tax/2500cc/", "car-tax"], ["holding-tax/20-eok/", "holding-tax"], ["business-tax/20000-manwon/", "business-tax"], ["year-end-tax/3000-manwon/", "year-end-tax"], ["year-end-tax/3500-manwon/", "year-end-tax"]]) {
+    const html = fs.readFileSync(path.join(DIST, route, "index.html"), "utf8");
+    assert(!html.includes('content="noindex'), `/${route} must be indexable`);
+    assert(sitemap.includes(`<loc>${BASE_URL}/${route}</loc>`), `Sitemap missing /${route}`);
+    assert(html.includes(`data-band-note="${note}"`), `/${route} missing unique note`);
+  }
+  const bizOver = fs.readFileSync(path.join(DIST, "business-tax/20000-manwon/index.html"), "utf8");
+  assert(bizOver.includes("단순경비율(64.1%)을 쓸 수 없습니다"), "Business 2억 page must warn that simple expense rate does not apply");
   const homeHtml = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
   if (DATA.monetization && DATA.monetization.adsensePublisherId) {
     assert(homeHtml.includes("adsbygoogle.js"), "Home must keep the AdSense script");
