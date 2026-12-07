@@ -2060,7 +2060,7 @@ module.exports = function buildExtendedPages(ctx) {
                 <label for="car-prepay">자동차세 연납 신청</label>
                 <select id="car-prepay">
                   <option value="1" selected>1월 연납 (실효 4.58% 할인)</option>
-                  <option value="3">3월 연납 (실효 3.75% 할인)</option>
+                  <option value="3">3월 연납 (실효 3.77% 할인)</option>
                   <option value="6">6월 연납 (실효 2.50% 할인)</option>
                   <option value="9">9월 연납 (실효 1.25% 할인)</option>
                   <option value="0">연납 미적용 (6·12월 분납)</option>
@@ -2154,7 +2154,7 @@ module.exports = function buildExtendedPages(ctx) {
     /* 시즌 핵심 허브 1: 자동차세 1월 연납 할인 총정리 */
     const prepayAllTable = renderCompareTable({
       title: "배기량 · 차종별 자동차세 1월 연납 절약액 비교표 (신차 1년 차 기준)",
-      subtitle: "1월 연납(실효 4.58%)이 3월(3.75%)·6월(2.50%)·9월(1.25%)보다 할인 폭이 가장 큽니다. 차령이 3년 이상이면 경감 후 금액에서 추가 할인됩니다.",
+      subtitle: "1월 연납(실효 4.58%)이 3월(3.77%)·6월(2.50%)·9월(1.25%)보다 할인 폭이 가장 큽니다. 차령이 3년 이상이면 경감 후 금액에서 추가 할인됩니다.",
       headers: [
         { label: "차종 · 배기량" },
         { label: "연간 자동차세", num: true },
@@ -2182,7 +2182,7 @@ module.exports = function buildExtendedPages(ctx) {
       ],
       rows: [
         { month: 1, label: "1월 연납 (1.16~1.31)", period: "2~12월 (11개월)", eff: "약 4.58%", cur: true },
-        { month: 3, label: "3월 연납 (3.16~3.31)", period: "4~12월 (9개월)", eff: "약 3.75%", cur: false },
+        { month: 3, label: "3월 연납 (3.16~3.31)", period: "4~12월 (9개월)", eff: "약 3.77%", cur: false },
         { month: 6, label: "6월 연납 (6.16~6.30)", period: "7~12월 (6개월)", eff: "약 2.50%", cur: false },
         { month: 9, label: "9월 연납 (9.16~9.30)", period: "10~12월 (3개월)", eff: "약 1.25%", cur: false },
         { month: 0, label: "연납 미적용 (6·12월 분납)", period: "없음", eff: "0%", cur: false }
@@ -2365,7 +2365,7 @@ module.exports = function buildExtendedPages(ctx) {
         ],
         rows: [
           { m: 1, lbl: "1월 연납 (실효 4.58%)", cur: true },
-          { m: 3, lbl: "3월 연납 (실효 3.75%)", cur: false },
+          { m: 3, lbl: "3월 연납 (실효 3.77%)", cur: false },
           { m: 6, lbl: "6월 연납 (실효 2.50%)", cur: false },
           { m: 9, lbl: "9월 연납 (실효 1.25%)", cur: false },
           { m: 0, lbl: "연납 미적용 (6·12월 분납)", cur: false }
