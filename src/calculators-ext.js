@@ -784,10 +784,10 @@
     const localEduTax = hasLocalEdu ? floor10(discountedBase * 0.3) : 0;
     const annualCarTax = discountedBase + localEduTax;
 
-    // 2026년 연납 공제 (잔여기간 5% 공제 -> 실공제율 1월 약 4.58%, 3월 3.75%, 6월 2.5%, 9월 1.25%)
+    // 연납 공제 (지방세법 시행령 제125조 이자율 5%, 평년 기준): 1월 연세액×334/365×5%(약 4.58%), 3월 ×275/365×5%(약 3.77%), 6월 제2기분×5%(2.5%), 9월 제2기분×92/184×5%(1.25%)
     // 지방세법 제128조①·③: 연세액 10만 원 이하 차량은 6월에 연세액 전액 일시부과되므로 6월·9월 연납 불가(1월·3월만 가능)
     const prepayUnavailable = annualCarTax > 0 && annualCarTax <= 100000 && (prepayMonth === 6 || prepayMonth === 9);
-    const prepayRates = { 0: 0, 1: (11 / 12) * 0.05, 3: (9 / 12) * 0.05, 6: (6 / 12) * 0.05, 9: (3 / 12) * 0.05 };
+    const prepayRates = { 0: 0, 1: (334 / 365) * 0.05, 3: (275 / 365) * 0.05, 6: (6 / 12) * 0.05, 9: (3 / 12) * 0.05 };
     const prepayRate = prepayUnavailable ? 0 : prepayRates[prepayMonth] || 0;
     const prepayDiscount = floor10(annualCarTax * prepayRate);
     const finalCarTax = annualCarTax - prepayDiscount;
