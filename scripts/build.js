@@ -3210,7 +3210,7 @@ function buildGuidePages() {
           ${parts.slice(1).join("\n")}
           <section class="section-block prose-sheet" aria-label="근거">
             <h2>근거와 확인 기준</h2>
-            <ul>${(gd.sources || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
+            <ul>${(gd.sources || []).map((s) => (s && typeof s === "object" && s.url ? `<li><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.label || s.url)}</a></li>` : `<li>${escapeHtml(s)}</li>`)).join("")}</ul>
             <p>${escapeHtml(gd.reviewed)} 기준으로 확인한 내용입니다. 개인 상황에 따라 결과가 다를 수 있으니 회사 연말정산 담당자나 국세청 상담센터(126)에서 한 번 더 확인하세요.</p>
           </section>
           ${renderRelatedCalcs(gd.related || [])}
