@@ -1014,8 +1014,9 @@ function buildSalaryPages() {
     "/salary/",
     renderLayout({
       routePath: "/salary/",
-      title: `${DATA.year} 연봉 실수령액 계산기`,
-      description: `${DATA.year}년 4대보험 요율과 근로소득세 기준 연봉 실수령액 계산기.`,
+      title: `연봉 실수령액 계산기 ${DATA.year} · 4대보험·월급 세금 바로 계산`,
+      description: `연봉과 비과세 식대, 부양가족 수만 넣으면 ${DATA.year}년 4대보험 요율과 간이세액표 기준 월 실수령액이 바로 나옵니다. 입력값은 서버로 보내지 않습니다.`,
+      appendSiteName: false,
       activeNav: "salary",
       priority: "0.9",
       breadcrumbs: [{ label: "홈", href: "/" }, { label: "연봉 실수령액", href: "/salary/" }],
@@ -1255,12 +1256,44 @@ function buildSalaryPages() {
       { title: "프리랜서 3.3% 비교", desc: "같은 금액을 사업소득 3.3%로 받을 때 실수령액", href: "/freelancer/" }
     ]);
 
+    const salarySeoMap = {
+      4000: {
+        title: `연봉 4000 실수령액 ${DATA.year}년 월 ${Calc.formatWon(res.monthlyNet)} · 4대보험 계산`,
+        description: `${DATA.year}년 연봉 4,000만 원 월 실수령액은 ${Calc.formatWon(res.monthlyNet)}입니다(비과세 식대 20만·본인 1명). 4대보험 공제 합계와 부양가족별 월급을 바로 계산하세요.`,
+        appendSiteName: false
+      },
+      4200: {
+        title: `연봉 4200 실수령액 ${DATA.year}년 월 ${Calc.formatWon(res.monthlyNet)} · 세후 월급 계산`,
+        description: `${DATA.year}년 연봉 4,200만 원 월 실수령액은 ${Calc.formatWon(res.monthlyNet)}입니다(비과세 식대 20만·본인 1명). 국민연금·건강보험·근로소득세 공제 내역을 바로 계산하세요.`,
+        appendSiteName: false
+      },
+      5000: {
+        title: `연봉 5000 실수령액 ${DATA.year}년 월 ${Calc.formatWon(res.monthlyNet)} · 4대보험 계산`,
+        description: `${DATA.year}년 연봉 5,000만 원 월 실수령액은 ${Calc.formatWon(res.monthlyNet)}입니다(비과세 식대 20만·본인 1명). 국민연금·건강보험·소득세 내역과 부양가족별 차이를 계산합니다.`,
+        appendSiteName: false
+      },
+      9000: {
+        title: `연봉 9000(9천) 실수령액 ${DATA.year}년 월 ${Calc.formatWon(res.monthlyNet)} · 4대보험 계산`,
+        description: `${DATA.year}년 연봉 9,000만 원(9천만 원) 월 실수령액은 ${Calc.formatWon(res.monthlyNet)}입니다(비과세 식대 20만·본인 1명). 4대보험과 근로소득세, 부양가족별 실수령액을 바로 계산하세요.`,
+        appendSiteName: false
+      },
+      10000: {
+        title: `연봉 1억 실수령액 ${DATA.year}년 월 ${Calc.formatWon(res.monthlyNet)} · 세후 월급 계산`,
+        description: `${DATA.year}년 연봉 1억 원 월 실수령액은 ${Calc.formatWon(res.monthlyNet)}입니다(비과세 식대 20만·본인 1명). 국민연금 상한과 근로소득세, 부양가족별 실수령액을 바로 계산하세요.`,
+        appendSiteName: false
+      }
+    };
+    const seoOver = salarySeoMap[manwon];
+
     writePage(
       `/salary/${manwon}-manwon/`,
       renderLayout({
         routePath: `/salary/${manwon}-manwon/`,
-        title: `연봉 ${label} 실수령액 (${Calc.formatWon(res.monthlyNet)})`,
-        description: `${DATA.year}년 연봉 ${label}의 월 실수령액은 ${Calc.formatWon(res.monthlyNet)}입니다. 4대보험과 근로소득세 상세 내역 및 부양가족별 비교표를 확인하세요.`,
+        title: seoOver ? seoOver.title : `연봉 ${label} 실수령액 (${Calc.formatWon(res.monthlyNet)})`,
+        description: seoOver
+          ? seoOver.description
+          : `${DATA.year}년 연봉 ${label}의 월 실수령액은 ${Calc.formatWon(res.monthlyNet)}입니다. 4대보험과 근로소득세 상세 내역 및 부양가족별 비교표를 확인하세요.`,
+        appendSiteName: seoOver ? seoOver.appendSiteName : true,
         activeNav: "salary",
         priority: "0.8",
         breadcrumbs: [
@@ -1561,8 +1594,9 @@ function buildStockTaxPages() {
     "/stock-tax/",
     renderLayout({
       routePath: "/stock-tax/",
-      title: `${DATA.year} 해외주식 양도소득세 계산기`,
-      description: "해외주식 연간 250만 원 기본공제, 손익통산, 2026 국내시장복귀계좌(RIA) 감면을 반영한 22% 양도소득세 계산기.",
+      title: `해외주식 양도소득세 계산기 ${DATA.year} · 250만 공제 후 22% 계산`,
+      description: `해외주식 실현 이익과 손실만 넣으면 연 250만 원 기본공제 후 22% 양도세와 ${DATA.year}년 국내시장복귀계좌(RIA) 감면 세액을 바로 계산합니다.`,
+      appendSiteName: false,
       activeNav: "stock-tax",
       priority: "0.9",
       breadcrumbs: [{ label: "홈", href: "/" }, { label: "해외주식 양도세", href: "/stock-tax/" }],
@@ -1778,8 +1812,9 @@ function buildRealEstatePages() {
     "/real-estate/",
     renderLayout({
       routePath: "/real-estate/",
-      title: `${DATA.year} 아파트·주택 취등록세 계산기`,
-      description: "주택 매매가, 보유 주택 수, 조정대상지역·일시적 2주택 여부, 전용 85㎡, 생애최초·출산 감면을 반영한 주택 취득세 계산기.",
+      title: `아파트 취득세 계산기 ${DATA.year} · 1주택·다주택·생애최초 감면`,
+      description: `매매가와 주택 수만 넣으면 ${DATA.year}년 아파트·주택 취득세, 지방교육세, 농어촌특별세와 생애최초(200만)·출산(500만) 감면 후 세액을 바로 계산합니다.`,
+      appendSiteName: false,
       activeNav: "real-estate",
       priority: "0.9",
       breadcrumbs: [{ label: "홈", href: "/" }, { label: "주택 취등록세", href: "/real-estate/" }],
@@ -1859,12 +1894,18 @@ function buildRealEstatePages() {
       { title: "증여세 계산기", desc: "가족 간 주택 자금·혼인 공제 증여세 확인", href: "/gift-tax/" },
       { title: "연봉 실수령액", desc: "주담대 상환 여력 확인을 위한 월 실수령액", href: "/salary/" }
     ]);
+    const is9Eok = eok === 9;
     writePage(
       `/real-estate/${eok}-eok/`,
       renderLayout({
         routePath: `/real-estate/${eok}-eok/`,
-        title: `${eok}억 원 아파트 취등록세 (${Calc.formatWon(res.totalTax)})`,
-        description: `매매가 ${eok}억 원 1주택(전용 85㎡ 이하, 감면 미적용) 기준 예상 취득세·지방교육세 합계는 ${Calc.formatWon(res.totalTax)}입니다. 다주택·생애최초 감면 비교표를 확인하세요.`,
+        title: is9Eok
+          ? `9억 아파트 취득세 ${DATA.year}년 얼마? 1주택 ${Calc.formatWon(res.totalTax)} 계산`
+          : `${eok}억 원 아파트 취등록세 (${Calc.formatWon(res.totalTax)})`,
+        description: is9Eok
+          ? `${DATA.year}년 9억 원 아파트 1주택(전용 85㎡ 이하) 취득세·지방교육세 합계는 ${Calc.formatWon(res.totalTax)}입니다. 다주택 중과와 생애최초·출산 감면 금액도 바로 계산하세요.`
+          : `매매가 ${eok}억 원 1주택(전용 85㎡ 이하, 감면 미적용) 기준 예상 취득세·지방교육세 합계는 ${Calc.formatWon(res.totalTax)}입니다. 다주택·생애최초 감면 비교표를 확인하세요.`,
+        appendSiteName: !is9Eok,
         activeNav: "real-estate",
         priority: "0.75",
         breadcrumbs: [
@@ -1906,6 +1947,14 @@ function buildJeonsePage() {
     {
       q: "신규 월세 계약에도 상한이 적용되나요?",
       a: "법정 상한은 계약 기간 중이거나 계약을 갱신하면서 보증금의 전부 또는 일부를 월세로 바꾸는 경우에 적용됩니다. 새로운 임차인과 체결하는 신규 계약은 당사자 합의로 정하며, 시장 전환율은 한국부동산원 전월세전환율 통계를 참고하세요."
+    },
+    {
+      q: "월세를 보증금으로 올릴 때도 전월세 전환율이 적용되나요?",
+      a: "주택임대차보호법상 전환율 상한은 보증금을 월세로 바꿀 때 임차인을 보호하기 위한 규정입니다. 반대로 월세를 줄이고 보증금을 높일 때는 법정 상한이 강제되지 않으므로, 주변 시세와 대출 금리를 비교해 협의하는 것이 일반적입니다."
+    },
+    {
+      q: "계약 갱신 때 법정 전환율 상한보다 높은 월세를 요구하면 어떻게 되나요?",
+      a: "임대차 계약 갱신 시 전환율 상한(기준금리 + 2%p, 연 10% 이하)을 초과해 약정한 부분은 효력이 없습니다. 이미 초과 지급한 월세가 있다면 반환을 청구할 수 있으며, 분쟁 시 주택임대차분쟁조정위원회 상담을 받을 수 있습니다."
     }
   ];
   writePage(
@@ -2086,8 +2135,9 @@ function buildSeverancePages() {
     "/severance/",
     renderLayout({
       routePath: "/severance/",
-      title: `${DATA.year} 퇴직금 계산기 (퇴직소득세·IRP)`,
-      description: "1일 평균임금 기준 법정 퇴직금, 근속연수공제·퇴직소득세, IRP 이전 시 과세이연과 일시금 세후액을 계산합니다.",
+      title: `퇴직금·퇴직소득세 계산기 ${DATA.year} · 세후 실수령액·IRP 비교`,
+      description: `퇴직 전 3개월 월급과 근속기간만 넣으면 ${DATA.year}년 법정 퇴직금과 근속연수공제·퇴직소득세를 뺀 세후 실수령액, IRP 연금 절세액을 바로 계산합니다.`,
+      appendSiteName: false,
       activeNav: "severance",
       priority: "0.9",
       breadcrumbs: [{ label: "홈", href: "/" }, { label: "퇴직금 계산기", href: "/severance/" }],
@@ -2802,8 +2852,9 @@ function buildGiftTaxPages() {
     "/gift-tax/",
     renderLayout({
       routePath: "/gift-tax/",
-      title: `${DATA.year} 증여세 계산기 (공제 한도 · 혼인·출산 공제 · 신고 3%)`,
-      description: "배우자·자녀·손자녀·친족 증여재산공제, 혼인·출산 1억 공제, 세대생략 할증, 기납부세액공제, 10~50% 누진세율과 신고세액공제 3%를 반영한 증여세 계산기.",
+      title: `증여세 계산기 ${DATA.year} · 10년 공제 한도·혼인출산 1억·신고 3%`,
+      description: `증여 금액과 관계(배우자 6억·성년 자녀 5,000만·혼인출산 1억)만 넣으면 ${DATA.year}년 증여세와 자진신고 3% 공제 후 납부세액을 바로 계산합니다.`,
+      appendSiteName: false,
       activeNav: "gift-tax",
       priority: "0.9",
       breadcrumbs: [{ label: "홈", href: "/" }, { label: "증여세", href: "/gift-tax/" }],
@@ -2879,12 +2930,18 @@ function buildGiftTaxPages() {
       { title: "해외주식 양도세", desc: "배우자 증여 활용 해외주식 절세 시뮬레이션", href: "/stock-tax/" },
       { title: "전월세 전환율", desc: "전세·월세 자금 계획 시 적정 월세 산출", href: "/jeonse/" }
     ]);
+    const isSpouse15 = c.slug === "spouse-15-eok";
     writePage(
       `/gift-tax/${c.slug}/`,
       renderLayout({
         routePath: `/gift-tax/${c.slug}/`,
-        title: `${relLabel} ${amtLabel} 증여세 (${Calc.formatWon(res.finalTax)})`,
-        description: `${relLabel}에게 ${amtLabel} 증여 시 공제 적용 및 자진신고 3% 공제 후 최종 증여세는 ${Calc.formatWon(res.finalTax)}입니다. 관계별·혼인출산 공제 비교표를 확인하세요.`,
+        title: isSpouse15
+          ? `15억 증여세 ${DATA.year}년 얼마? 배우자 ${Calc.formatWon(res.finalTax)} · 공제 계산`
+          : `${relLabel} ${amtLabel} 증여세 (${Calc.formatWon(res.finalTax)})`,
+        description: isSpouse15
+          ? `배우자에게 15억 원을 증여하면 6억 공제와 3개월 자진신고 3% 공제 적용 시 ${DATA.year}년 증여세는 ${Calc.formatWon(res.finalTax)}입니다. 자녀·친족 15억 증여세도 비교하세요.`
+          : `${relLabel}에게 ${amtLabel} 증여 시 공제 적용 및 자진신고 3% 공제 후 최종 증여세는 ${Calc.formatWon(res.finalTax)}입니다. 관계별·혼인출산 공제 비교표를 확인하세요.`,
+        appendSiteName: !isSpouse15,
         activeNav: "gift-tax",
         priority: "0.75",
         breadcrumbs: [

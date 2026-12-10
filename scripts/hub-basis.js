@@ -10,7 +10,7 @@
  * - 새 허브·주제 페이지를 만들면 SPECS에 같은 형식으로 추가하세요. 금액만 바꾼 하위 페이지에는 붙이지 않습니다.
  */
 
-const CONTENT_REVIEWED_AT = "2026-12-03";
+const CONTENT_REVIEWED_AT = "2026-12-10";
 
 module.exports = function createHubBasis({ DATA, Calc, escapeHtml, LAW_VERSIONS }) {
   const won = (n) => Calc.formatWon(Math.round(n));
@@ -1019,7 +1019,7 @@ module.exports = function createHubBasis({ DATA, Calc, escapeHtml, LAW_VERSIONS 
       <ul>
         ${spec.laws.map(renderLawItem).join("\n        ")}
       </ul>
-      <p class="muted" data-basis-dates>법령 대조일 ${escapeHtml(lawCheckedAt)} (국가법령정보센터 현행 법령 기준) · 요율 데이터 갱신일 ${escapeHtml(DATA.updatedAt)} · 해설 검토일 ${CONTENT_REVIEWED_AT}. 위 예시는 이 페이지 계산기와 같은 계산식으로 만든 참고용 추정치이며, 실제 세액은 개인 조건에 따라 달라질 수 있습니다.</p>
+      <p class="muted" data-basis-dates>적용 연도 ${DATA.year}년 기준 · 법령 대조일 ${escapeHtml(lawCheckedAt)} (국가법령정보센터 현행 법령 출처) · 요율 데이터 갱신일 ${escapeHtml(DATA.updatedAt)} · 해설 검토일 ${CONTENT_REVIEWED_AT}. 위 예시는 이 페이지 계산기와 같은 계산식으로 만든 참고용 예상치이며, 실제 세액은 개인 조건에 따라 달라질 수 있습니다. 입력값은 서버로 보내지 않고 브라우저 안에서만 계산합니다.</p>
     </section>`;
   }
 
