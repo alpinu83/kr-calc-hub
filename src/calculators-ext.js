@@ -1084,6 +1084,460 @@
     };
   }
 
+  /* 21. 중도퇴사자 · 중도입사자 · 이직 연말정산 계산기 (2026년 귀속, 소득세법 제73·137·137조의2) */
+  function calcMidYearTax(params = {}) {
+    const rawType = params.type || "leaver"; // leaver | joiner | switcher
+    const type = ["leaver", "joiner", "switcher"].includes(rawType) ? rawType : "leaver";
+    const dependents = Math.max(1, Math.floor(Number(params.dependents) || 1));
+    const children = Math.max(0, Math.min(dependents - 1, Math.floor(Number(params.children) || 0)));
+
+    const prevGross = type === "switcher" ? clampNonNeg(params.prevGross) : 0;
+    const prevMonths = type === "switcher" ? Math.max(1, Math.min(11, Math.round(Number(params.prevMonths) || 6))) : 0;
+    const currGross = clampNonNeg(params.currGross !== undefined ? params.currGross : params.gross);
+    const currMonthsRaw = params.currMonths !== undefined ? params.currMonths : params.workMonths;
+    const currMonths = Math.max(1, Math.min(12, Math.round(Number(currMonthsRaw) || 6)));
+
+    const totalGross = type === "switcher" ? prevGross + currGross : currGross;
+    const totalMonths = type === "switcher" ? Math.min(12, prevMonths + currMonths) : currMonths;
+
+    const creditCard = clampNonNeg(params.creditCard);
+    const debitCash = clampNonNeg(params.debitCash);
+    const pensionIrp = Math.min(9000000, clampNonNeg(params.pensionIrp));
+    const monthlyRentAnnual = clampNonNeg(params.monthlyRentAnnual);
+    const medical = clampNonNeg(params.medical);
+    const education = clampNonNeg(params.education);
+    const donation = clampNonNeg(params.donation);
+
+    function estimateJobPayroll(jobGross, months) {
+      if (jobGross <= 0 || months <= 0) {
+        return { np: 0, specialIns: 0, monthlyWithheld: 0, basicExitTax: 0, exitRefund: 0 };
+      }
+      const monthly = jobGross / months;
+      const sal = Base.calcSalary(monthly * 12, 0, dependents, undefined, { children });
+      const np = sal.nationalPension * months;
+      const specialIns = (sal.healthInsurance + sal.longTermCare + sal.employmentInsurance) * months;
+      const monthlyWithheld = (sal.incomeTax + sal.localIncomeTax) * months;
+      // 퇴사 시 회사가 기본공제·4대보험·표준세액공제만 반영해 정산하는 결정세액
+      const exitBasic = calcYearEndTax({
+        gross: jobGross,
+        dependents,
+        children,
+        customInsurance: true,
+        nationalPensionAnnual: np,
+        specialInsuranceAnnual: specialIns,
+        prepaidTax: monthlyWithheld
+      });
+      return {
+        np,
+        specialIns,
+        monthlyWithheld,
+        basicExitTax: exitBasic.determinedTotalTax,
+        exitRefund: exitBasic.refundAmount
+      };
+    }
+
+    const prevPayroll = type === "switcher" ? estimateJobPayroll(prevGross, prevMonths) : null;
+    const currPayroll = estimateJobPayroll(currGross, currMonths);
+
+    let nationalPensionAnnual = 0;
+    let specialInsuranceAnnual = 0;
+    if (params.customInsurance) {
+      nationalPensionAnnual = clampNonNeg(params.nationalPensionAnnual);
+      specialInsuranceAnnual = clampNonNeg(params.specialInsuranceAnnual);
+    } else {
+      nationalPensionAnnual = (prevPayroll ? prevPayroll.np : 0) + currPayroll.np;
+      specialInsuranceAnnual = (prevPayroll ? prevPayroll.specialIns : 0) + currPayroll.specialIns;
+    }
+
+    const parseOptTax = (v) => (v !== undefined && v !== null && v !== "" ? clampNonNeg(v) : null);
+    const prevPrepaidInput = parseOptTax(params.prevPrepaid);
+    const currPrepaidInput = parseOptTax(params.currPrepaid !== undefined ? params.currPrepaid : params.prepaidTax);
+
+    let prevPrepaidUsed = 0;
+    let currPrepaidUsed = 0;
+    let monthlyWithheldEstimate = currPayroll.monthlyWithheld;
+    let exitSettledTax = currPayroll.basicExitTax;
+
+    if (type === "leaver") {
+      currPrepaidUsed = currPrepaidInput !== null ? currPrepaidInput : exitSettledTax;
+    } else if (type === "joiner") {
+      currPrepaidUsed = currPrepaidInput !== null ? currPrepaidInput : monthlyWithheldEstimate;
+    } else {
+      prevPrepaidUsed = prevPrepaidInput !== null ? prevPrepaidInput : prevPayroll.basicExitTax;
+      currPrepaidUsed = currPrepaidInput !== null ? currPrepaidInput : currPayroll.monthlyWithheld;
+      monthlyWithheldEstimate = prevPayroll.monthlyWithheld + currPayroll.monthlyWithheld;
+    }
+
+    const prepaidTax = prevPrepaidUsed + currPrepaidUsed;
+
+    const finalRes = calcYearEndTax({
+      gross: totalGross,
+      dependents,
+      children,
+      creditCard,
+      debitCash,
+      pensionIrp,
+      monthlyRentAnnual,
+      medical,
+      education,
+      donation,
+      customInsurance: true,
+      nationalPensionAnnual,
+      specialInsuranceAnnual,
+      prepaidTax
+    });
+
+    // 중도퇴사자: 퇴사 전 매달 원천징수된 총액 기준 누적 환급 추정 (1차 퇴사정산 + 5월 추가환급)
+    const fullRefundVsMonthly = Math.round(monthlyWithheldEstimate - finalRes.determinedTotalTax);
+
+    // 이직자: 전 직장을 합산하지 않고 현 직장만 단독 정산했을 때와 합산 시 세액 차이
+    let mergeExtraTax = 0;
+    if (type === "switcher" && prevGross > 0 && currGross > 0) {
+      const currOnly = calcYearEndTax({
+        gross: currGross,
+        dependents,
+        children,
+        creditCard,
+        debitCash,
+        pensionIrp,
+        monthlyRentAnnual,
+        medical,
+        education,
+        donation,
+        customInsurance: true,
+        nationalPensionAnnual: params.customInsurance ? Math.round(nationalPensionAnnual * (currGross / totalGross)) : currPayroll.np,
+        specialInsuranceAnnual: params.customInsurance ? Math.round(specialInsuranceAnnual * (currGross / totalGross)) : currPayroll.specialIns,
+        prepaidTax: currPrepaidUsed
+      });
+      mergeExtraTax = Math.max(0, finalRes.determinedTotalTax - (prevPrepaidUsed + currOnly.determinedTotalTax));
+    }
+
+    return Object.assign({}, finalRes, {
+      type,
+      totalGross,
+      prevGross,
+      currGross,
+      prevMonths,
+      currMonths,
+      totalMonths,
+      prevPrepaidUsed,
+      currPrepaidUsed,
+      monthlyWithheldEstimate,
+      exitSettledTax,
+      fullRefundVsMonthly,
+      mergeExtraTax
+    });
+  }
+
+  /* 22. 맞벌이 부부 항목별 몰아주기 비교 계산기 (카드 명의자·의료비 3% 문턱·교육비 기본공제자 귀속) */
+  function calcCoupleAllocation(params = {}) {
+    const hGross = clampNonNeg(params.husbandGross);
+    const wGross = clampNonNeg(params.wifeGross);
+    const children = Math.max(0, Math.min(5, Math.floor(Number(params.children) || 0)));
+    const otherDeps = Math.max(0, Math.min(6, Math.floor(Number(params.otherDeps) || 0)));
+    const sharedMedical = clampNonNeg(params.sharedMedical);
+    const sharedEducation = clampNonNeg(params.sharedEducation);
+    const sharedCreditCard = clampNonNeg(params.sharedCreditCard);
+    const sharedDebitCard = clampNonNeg(params.sharedDebitCard);
+    const husbandOwnCredit = clampNonNeg(params.husbandOwnCredit);
+    const wifeOwnCredit = clampNonNeg(params.wifeOwnCredit);
+    const sharedDonation = clampNonNeg(params.sharedDonation);
+
+    const hasDependents = children + otherDeps > 0;
+    const hasCard = sharedCreditCard + sharedDebitCard > 0;
+
+    function evalOne(gross, deps, kids, opts) {
+      return calcYearEndTax({
+        gross,
+        dependents: deps,
+        children: kids,
+        creditCard: opts.creditCard || 0,
+        debitCash: opts.debitCash || 0,
+        medical: opts.medical || 0,
+        education: opts.education || 0,
+        donation: opts.donation || 0
+      });
+    }
+
+    // 각자 기본 상태(공유 항목 0, 기존 본인 카드만 반영)
+    const hBase = evalOne(hGross, 1, 0, { creditCard: husbandOwnCredit });
+    const wBase = evalOne(wGross, 1, 0, { creditCard: wifeOwnCredit });
+
+    // 항목별 단독 비교 (남편에게 몰아줄 때 vs 아내에게 몰아줄 때 세금 절감액)
+    const hWithCard = evalOne(hGross, 1, 0, { creditCard: husbandOwnCredit + sharedCreditCard, debitCash: sharedDebitCard });
+    const wWithCard = evalOne(wGross, 1, 0, { creditCard: wifeOwnCredit + sharedCreditCard, debitCash: sharedDebitCard });
+    const cardSaveH = Math.max(0, hBase.determinedTotalTax - hWithCard.determinedTotalTax);
+    const cardSaveW = Math.max(0, wBase.determinedTotalTax - wWithCard.determinedTotalTax);
+    const cardDedGainH = Math.max(0, hWithCard.cardDeduction - hBase.cardDeduction);
+    const cardDedGainW = Math.max(0, wWithCard.cardDeduction - wBase.cardDeduction);
+
+    const hWithMed = evalOne(hGross, 1, 0, { creditCard: husbandOwnCredit, medical: sharedMedical });
+    const wWithMed = evalOne(wGross, 1, 0, { creditCard: wifeOwnCredit, medical: sharedMedical });
+    const medSaveH = Math.max(0, hBase.determinedTotalTax - hWithMed.determinedTotalTax);
+    const medSaveW = Math.max(0, wBase.determinedTotalTax - wWithMed.determinedTotalTax);
+
+    const hWithDep = evalOne(hGross, 1 + otherDeps + children, children, { creditCard: husbandOwnCredit });
+    const wWithDep = evalOne(wGross, 1 + otherDeps + children, children, { creditCard: wifeOwnCredit });
+    const hWithDepEdu = evalOne(hGross, 1 + otherDeps + children, children, { creditCard: husbandOwnCredit, education: sharedEducation });
+    const wWithDepEdu = evalOne(wGross, 1 + otherDeps + children, children, { creditCard: wifeOwnCredit, education: sharedEducation });
+    const eduSaveH = Math.max(0, hWithDep.determinedTotalTax - hWithDepEdu.determinedTotalTax);
+    const eduSaveW = Math.max(0, wWithDep.determinedTotalTax - wWithDepEdu.determinedTotalTax);
+
+    function evalSplit(hOther, hChild, medTo, eduTo, cardTo, donTo) {
+      const wOther = otherDeps - hOther;
+      const wChild = children - hChild;
+      const hRes = evalOne(hGross, 1 + hOther + hChild, hChild, {
+        creditCard: husbandOwnCredit + (cardTo === "H" ? sharedCreditCard : 0),
+        debitCash: cardTo === "H" ? sharedDebitCard : 0,
+        medical: medTo === "H" ? sharedMedical : 0,
+        education: eduTo === "H" ? sharedEducation : 0,
+        donation: donTo === "H" ? sharedDonation : 0
+      });
+      const wRes = evalOne(wGross, 1 + wOther + wChild, wChild, {
+        creditCard: wifeOwnCredit + (cardTo === "W" ? sharedCreditCard : 0),
+        debitCash: cardTo === "W" ? sharedDebitCard : 0,
+        medical: medTo === "W" ? sharedMedical : 0,
+        education: eduTo === "W" ? sharedEducation : 0,
+        donation: donTo === "W" ? sharedDonation : 0
+      });
+      return {
+        hOther,
+        wOther,
+        hChild,
+        wChild,
+        medTo,
+        eduTo,
+        cardTo,
+        donTo,
+        husbandTax: hRes.determinedTotalTax,
+        wifeTax: wRes.determinedTotalTax,
+        totalTax: hRes.determinedTotalTax + wRes.determinedTotalTax,
+        hCardDeduction: hRes.cardDeduction,
+        wCardDeduction: wRes.cardDeduction
+      };
+    }
+
+    let best = null;
+    let worst = null;
+    const medChoices = sharedMedical > 0 ? ["H", "W"] : ["H"];
+    const cardChoices = hasCard ? ["H", "W"] : ["H"];
+    const donChoices = sharedDonation > 0 ? ["H", "W"] : ["H"];
+
+    for (let ho = 0; ho <= otherDeps; ho++) {
+      for (let hc = 0; hc <= children; hc++) {
+        const hDeps = ho + hc;
+        const wDeps = otherDeps - ho + (children - hc);
+        let eduChoices;
+        if (sharedEducation <= 0) {
+          eduChoices = ["H"];
+        } else if (!hasDependents) {
+          eduChoices = ["H", "W"];
+        } else if (hDeps > 0 && wDeps === 0) {
+          eduChoices = ["H"];
+        } else if (wDeps > 0 && hDeps === 0) {
+          eduChoices = ["W"];
+        } else {
+          eduChoices = ["H", "W"];
+        }
+
+        for (const m of medChoices) {
+          for (const e of eduChoices) {
+            for (const c of cardChoices) {
+              for (const d of donChoices) {
+                const cur = evalSplit(ho, hc, m, e, c, d);
+                if (!best || cur.totalTax < best.totalTax) best = cur;
+                if (!worst || cur.totalTax > worst.totalTax) worst = cur;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const allHusband = evalSplit(otherDeps, children, "H", "H", "H", "H");
+    const allWife = evalSplit(0, 0, "W", "W", "W", "W");
+
+    const pickWinner = (hVal, wVal) => (hVal > wVal ? "H" : wVal > hVal ? "W" : "TIE");
+
+    return {
+      husbandGross: hGross,
+      wifeGross: wGross,
+      hBaseRate: hBase.marginalRate,
+      wBaseRate: wBase.marginalRate,
+      thresholds: {
+        hCardThreshold: Math.floor(hGross * 0.25),
+        wCardThreshold: Math.floor(wGross * 0.25),
+        hMedThreshold: Math.floor(hGross * 0.03),
+        wMedThreshold: Math.floor(wGross * 0.03)
+      },
+      items: {
+        card: {
+          enabled: hasCard,
+          hDedGain: cardDedGainH,
+          wDedGain: cardDedGainW,
+          hSave: cardSaveH,
+          wSave: cardSaveW,
+          winner: hasCard ? pickWinner(cardSaveH, cardSaveW) : "NONE"
+        },
+        medical: {
+          enabled: sharedMedical > 0,
+          hEligible: Math.max(0, sharedMedical - Math.floor(hGross * 0.03)),
+          wEligible: Math.max(0, sharedMedical - Math.floor(wGross * 0.03)),
+          hSave: medSaveH,
+          wSave: medSaveW,
+          winner: sharedMedical > 0 ? pickWinner(medSaveH, medSaveW) : "NONE"
+        },
+        education: {
+          enabled: sharedEducation > 0,
+          hSave: eduSaveH,
+          wSave: eduSaveW,
+          winner: sharedEducation > 0 ? pickWinner(eduSaveH, eduSaveW) : "NONE",
+          boundToDependent: hasDependents
+        }
+      },
+      best,
+      worst,
+      allHusband,
+      allWife,
+      maxSavings: worst && best ? Math.max(0, worst.totalTax - best.totalTax) : 0,
+      savingsVsHusband: best ? Math.max(0, allHusband.totalTax - best.totalTax) : 0,
+      savingsVsWife: best ? Math.max(0, allWife.totalTax - best.totalTax) : 0
+    };
+  }
+
+  /* 23. 퇴직소득세 · 세후 퇴직금 계산기 (소득세법 제48·55·129조, 2026년 IRP 21년차 50% 감면 포함) */
+  function calcRetirementTax(params = {}) {
+    const gross = clampNonNeg(params.gross);
+    const yearsInput = clampNonNeg(params.serviceYears);
+    const monthsInput = Math.max(0, Math.min(11, Math.floor(Number(params.serviceMonths) || 0)));
+    const rawPayout = params.payoutType || "lumpSum"; // lumpSum | irp10 | irp11 | irp21
+    const payoutType = ["lumpSum", "irp10", "irp11", "irp21"].includes(rawPayout) ? rawPayout : "lumpSum";
+
+    // 소득세법 제48조 제2항: 근속연수 1년 미만 기간은 1년으로 올림
+    let wholeYears = 0;
+    if (gross > 0) {
+      if (monthsInput > 0) {
+        wholeYears = Math.max(1, Math.ceil((Math.floor(yearsInput) * 12 + monthsInput) / 12));
+      } else {
+        wholeYears = Math.max(1, Math.ceil(yearsInput));
+      }
+    }
+
+    if (gross <= 0 || wholeYears <= 0) {
+      return {
+        gross: 0,
+        wholeYears: 0,
+        serviceDeduction: 0,
+        afterService: 0,
+        convertedIncome: 0,
+        convertedDeduction: 0,
+        convertedTaxBase: 0,
+        convertedMarginalRate: 0.06,
+        convertedTax: 0,
+        retirementIncomeTax: 0,
+        localIncomeTax: 0,
+        totalTax: 0,
+        netLumpSum: 0,
+        effectiveRate: 0,
+        irpRequired: false,
+        irp10: { totalTax: 0, net: 0, savings: 0 },
+        irp11: { totalTax: 0, net: 0, savings: 0 },
+        irp21: { totalTax: 0, net: 0, savings: 0 },
+        payoutType,
+        selectedTax: 0,
+        selectedNet: 0,
+        selectedSavings: 0
+      };
+    }
+
+    // 1) 근속연수공제 (소득세법 제48조①1호)
+    let rawServiceDed = 0;
+    if (wholeYears <= 5) rawServiceDed = 1000000 * wholeYears;
+    else if (wholeYears <= 10) rawServiceDed = 5000000 + 2000000 * (wholeYears - 5);
+    else if (wholeYears <= 20) rawServiceDed = 15000000 + 2500000 * (wholeYears - 10);
+    else rawServiceDed = 40000000 + 3000000 * (wholeYears - 20);
+
+    const serviceDeduction = Math.min(gross, rawServiceDed);
+    const afterService = Math.max(0, gross - rawServiceDed);
+
+    // 2) 환산급여 = (퇴직급여 - 근속연수공제) × 12 ÷ 근속연수
+    const convertedIncome = Math.floor((afterService * 12) / wholeYears);
+
+    // 3) 환산급여공제 (소득세법 제48조①2호)
+    let convertedDeduction = 0;
+    if (convertedIncome <= 8000000) {
+      convertedDeduction = convertedIncome;
+    } else if (convertedIncome <= 70000000) {
+      convertedDeduction = Math.floor(8000000 + (convertedIncome - 8000000) * 0.6);
+    } else if (convertedIncome <= 100000000) {
+      convertedDeduction = Math.floor(45200000 + (convertedIncome - 70000000) * 0.55);
+    } else if (convertedIncome <= 300000000) {
+      convertedDeduction = Math.floor(61700000 + (convertedIncome - 100000000) * 0.45);
+    } else {
+      convertedDeduction = Math.floor(151700000 + (convertedIncome - 300000000) * 0.35);
+    }
+
+    // 4) 퇴직소득 과세표준 및 환산산출세액 (기본세율 6~45%)
+    const convertedTaxBase = Math.max(0, convertedIncome - convertedDeduction);
+    const { tax: convertedTax, rate: convertedMarginalRate } = calcProgressiveIncomeTax(convertedTaxBase);
+
+    // 5) 퇴직소득 산출세액(국세) 및 지방소득세(10%)
+    const retirementIncomeTax = floor10((convertedTax * wholeYears) / 12);
+    const localIncomeTax = floor10(retirementIncomeTax * 0.1);
+    const totalTax = retirementIncomeTax + localIncomeTax;
+    const netLumpSum = Math.max(0, gross - totalTax);
+    const effectiveRate = gross > 0 ? totalTax / gross : 0;
+
+    // 6) IRP 연금 수령 시 감면 비교 (10년 이하 30% / 11~20년차 40% / 21년차+ 50% — 2026 세법)
+    function calcIrp(payRatio) {
+      const nat = floor10(retirementIncomeTax * payRatio);
+      const loc = floor10(nat * 0.1);
+      const tax = nat + loc;
+      return {
+        totalTax: tax,
+        net: Math.max(0, gross - tax),
+        savings: Math.max(0, totalTax - tax)
+      };
+    }
+
+    const irp10 = calcIrp(0.7);
+    const irp11 = calcIrp(0.6);
+    const irp21 = calcIrp(0.5);
+
+    const selectedMap = {
+      lumpSum: { totalTax, net: netLumpSum, savings: 0 },
+      irp10,
+      irp11,
+      irp21
+    };
+    const sel = selectedMap[payoutType];
+
+    return {
+      gross,
+      wholeYears,
+      serviceDeduction,
+      afterService,
+      convertedIncome,
+      convertedDeduction,
+      convertedTaxBase,
+      convertedMarginalRate,
+      convertedTax,
+      retirementIncomeTax,
+      localIncomeTax,
+      totalTax,
+      netLumpSum,
+      effectiveRate,
+      irpRequired: gross > 3000000,
+      irp10,
+      irp11,
+      irp21,
+      payoutType,
+      selectedTax: sel.totalTax,
+      selectedNet: sel.net,
+      selectedSavings: sel.savings
+    };
+  }
+
   return {
     calcProgressiveIncomeTax,
     calcYearEndTax,
@@ -1096,6 +1550,9 @@
     calcCarTax,
     calcOtherIncomeTax,
     calcHoldingTax,
-    calcEitc
+    calcEitc,
+    calcMidYearTax,
+    calcCoupleAllocation,
+    calcRetirementTax
   };
 });

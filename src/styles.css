@@ -2282,3 +2282,64 @@ body.drawer-open {
     font-size: 0.62rem;
   }
 }
+
+/* 390px 모바일 줄바꿈·모드 탭·비교표 보강 */
+.mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.mode-tabs .chip-btn.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.breakdown-table td.wrap-cell {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.compare-table.compact-table {
+  min-width: 0;
+}
+
+.compare-table.compact-table th,
+.compare-table.compact-table td {
+  word-break: keep-all;
+}
+
+.compare-table.rule-table {
+  min-width: 560px;
+}
+
+.compare-table.rule-table td {
+  word-break: keep-all;
+  line-height: 1.55;
+}
+
+@media (max-width: 440px) {
+  .sheet {
+    padding: 18px 14px;
+  }
+  .breakdown-table {
+    font-size: 0.85rem;
+  }
+  .breakdown-table th {
+    padding-right: 8px;
+    word-break: keep-all;
+  }
+  .breakdown-table td {
+    white-space: normal;
+    word-break: keep-all;
+  }
+  .result-main {
+    font-size: clamp(1.45rem, 6.5vw, 1.9rem);
+  }
+  .matrix-pill {
+    white-space: normal;
+    line-height: 1.35;
+  }
+}

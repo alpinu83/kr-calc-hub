@@ -229,6 +229,18 @@ module.exports = function buildExtendedPages(ctx) {
         label: "12월 막판 절세 체크리스트",
         cardTitle: "12월 막판 절세 체크리스트",
         cardDesc: "12월 31일 전 챙기면 환급금이 늘어나는 항목별 절세 비교"
+      },
+      {
+        slug: "mid-year",
+        label: "중도퇴사·중도입사·이직 정산",
+        cardTitle: "중도퇴사자·중도입사자 연말정산",
+        cardDesc: "퇴사 후 5월 환급·중도입사·이직 연도 전 직장 합산 계산"
+      },
+      {
+        slug: "couple-deduction",
+        label: "맞벌이 항목별 몰아주기 비교",
+        cardTitle: "맞벌이 항목별 몰아주기 비교",
+        cardDesc: "카드 명의자·의료비 3% 문턱·교육비 귀속 규칙표와 절세 비교"
       }
     ];
     const topicLabelMap = Object.fromEntries(topicPages.map((t) => [t.slug, t.label]));
@@ -901,10 +913,10 @@ module.exports = function buildExtendedPages(ctx) {
     ];
 
     const related = renderRelatedCalcs([
+      { title: "맞벌이 항목별 몰아주기 비교", desc: "카드 명의자·의료비 3% 문턱·교육비 규칙표와 항목별 유불리", href: "/year-end-tax/couple-deduction/" },
       { title: "2026 연말정산 환급금 계산기", desc: "개인별 상세 카드·연금·월세·교육비 공제 시뮬레이션", href: "/year-end-tax/" },
       { title: "의료비 세액공제 계산기", desc: "총급여 3% 문턱 비교 및 맞벌이 의료비 몰아주기", href: "/year-end-tax/medical-deduction/" },
-      { title: "신용카드 공제한도 계산기", desc: "총급여 25% 황금비율과 2026 자녀 추가 공제한도", href: "/year-end-tax/card-deduction/" },
-      { title: "연봉 실수령액 계산기", desc: "부부 각자의 월 실수령액과 4대보험 확인", href: "/salary/" }
+      { title: "신용카드 공제한도 계산기", desc: "총급여 25% 황금비율과 2026 자녀 추가 공제한도", href: "/year-end-tax/card-deduction/" }
     ]);
 
     writePage(
@@ -2947,6 +2959,771 @@ module.exports = function buildExtendedPages(ctx) {
     });
   }
 
+  /* 21. 중도퇴사자 · 중도입사자 · 이직 연말정산 계산기 (/year-end-tax/mid-year/) */
+  function buildMidYearTaxPage() {
+    const defRes = Calc.calcMidYearTax({
+      type: "leaver",
+      currGross: 2400 * 10000,
+      currMonths: 6,
+      dependents: 1,
+      children: 0,
+      creditCard: 600 * 10000,
+      debitCash: 400 * 10000,
+      pensionIrp: 200 * 10000
+    });
+    const isDefRefund = defRes.refundAmount >= 0;
+
+    const scenLeaver = Calc.calcMidYearTax({
+      type: "leaver",
+      currGross: 24000000,
+      currMonths: 6,
+      dependents: 1,
+      creditCard: 6000000,
+      debitCash: 4000000,
+      pensionIrp: 2000000
+    });
+    const scenJoiner = Calc.calcMidYearTax({
+      type: "joiner",
+      currGross: 30000000,
+      currMonths: 6,
+      dependents: 1,
+      creditCard: 7000000,
+      debitCash: 3000000
+    });
+    const scenSwitcher = Calc.calcMidYearTax({
+      type: "switcher",
+      prevGross: 30000000,
+      prevMonths: 6,
+      currGross: 40000000,
+      currMonths: 6,
+      dependents: 1,
+      creditCard: 15000000,
+      debitCash: 6000000,
+      pensionIrp: 3000000
+    });
+    const fmtRef = (r) => (r.refundAmount >= 0 ? "환급 +" : "추가납부 -") + Calc.formatWon(Math.abs(r.refundAmount));
+
+    const ruleTable = renderCompareTable({
+      title: "중도퇴사·중도입사 시 공제 가능 기간 구분표 (2026 귀속)",
+      subtitle: "근무하지 않은 달에 쓴 돈은 항목에 따라 공제 여부가 갈립니다. 영수증을 챙기기 전에 먼저 구분하세요.",
+      headers: [
+        { label: "공제 항목" },
+        { label: "무직 기간 지출 공제" },
+        { label: "적용 기준 (2026)" }
+      ],
+      rows: [
+        { current: false, cells: ["신용카드·체크카드·현금영수증", "불가 (근무기간만)", "회사에 재직한 달에 결제한 금액만 합산, 문턱은 연간 총급여의 25%"] },
+        { current: false, cells: ["의료비·교육비·보장성 보험료·월세", "불가 (근무기간만)", "근로 제공 기간 중 지출분만 대상(의료비 3% 문턱은 연간 총급여 기준)"] },
+        { current: true, cells: ["근로소득공제·인적공제(150만)", "연간 전액 적용", "일한 개월 수로 나누지 않고 1년 기준 그대로 공제"] },
+        { current: true, cells: ["국민연금·연금저축·IRP·기부금", "가능 (연간 전액)", "퇴사 후 지역가입자 국민연금·연말 연금저축 납입분도 공제 대상"] }
+      ]
+    });
+
+    const scenarioTable = renderCompareTable({
+      title: "상황별 중도퇴사·중도입사·이직 예상 정산 비교 (본인 1명 기준)",
+      subtitle: "4대보험과 기납부세액은 2026년 간이세액표와 퇴사 시 기본정산 기준으로 추정한 예상치입니다.",
+      headers: [
+        { label: "상황 · 급여 조건" },
+        { label: "합산 총급여", num: true },
+        { label: "최종 결정세액", num: true },
+        { label: "예상 정산 결과", num: true }
+      ],
+      rows: [
+        { current: true, cells: ["중도퇴사 (6개월 · 카드 1,000만 · 연금 200만)", Calc.formatWon(scenLeaver.totalGross), Calc.formatWon(scenLeaver.determinedTotalTax), "5월 " + fmtRef(scenLeaver)] },
+        { current: false, cells: ["중도입사 (6개월 · 카드 1,000만)", Calc.formatWon(scenJoiner.totalGross), Calc.formatWon(scenJoiner.determinedTotalTax), fmtRef(scenJoiner)] },
+        { current: false, cells: ["연도 중 이직 (전 3,000만 + 현 4,000만 · 연금 300만)", Calc.formatWon(scenSwitcher.totalGross), Calc.formatWon(scenSwitcher.determinedTotalTax), fmtRef(scenSwitcher)] }
+      ]
+    });
+
+    const faqs = [
+      {
+        q: "중도퇴사 후 재취업을 못 했는데 연말정산 환급은 언제, 어떻게 받나요?",
+        a: "퇴사할 때 회사가 본인 기본공제와 4대보험만 넣어 1차 정산을 끝냅니다. 근무 기간에 쓴 신용카드·의료비·교육비·월세와 연간 연금저축 납입액은 다음 해 5월 1일~31일 홈택스 종합소득세 신고에서 직접 입력해 추가로 돌려받을 수 있습니다. 이미 퇴사 시 결정세액이 0원이 되었다면 더 돌려받을 세금은 없습니다."
+      },
+      {
+        q: "중도입사자는 입사 전 무직 기간에 쓴 카드값과 병원비도 공제되나요?",
+        a: "아니요. 신용카드·체크카드·현금영수증, 의료비, 교육비, 보장성 보험료, 월세 세액공제는 회사에 재직한 근로 제공 기간 중 지출한 금액만 공제됩니다. 홈택스 연말정산 간소화 화면에서 근무한 월만 체크해 PDF를 내려받으면 됩니다. 다만 국민연금, 연금저축·IRP, 기부금은 근무 기간과 무관하게 1년 치 전액 공제됩니다."
+      },
+      {
+        q: "같은 해에 이직했는데 전 직장 원천징수영수증을 안 내면 어떻게 되나요?",
+        a: "현 직장 연말정산에서 전 직장 급여를 합산하지 못하면 다음 해 5월 종합소득세 신고 기간에 두 직장 근로소득을 직접 합산해 신고해야 합니다. 5월 신고까지 빠뜨리면 과소신고 가산세(10%)와 납부지연 가산세가 붙습니다."
+      },
+      {
+        q: "이직한 해에 연말정산에서 추가 납부가 많이 나오는 이유는 무엇인가요?",
+        a: "전 직장에서 퇴사할 때 그 직장 급여만으로 기본공제를 적용해 세금을 돌려주는 경우가 많습니다. 이후 현 직장 급여와 합산하면 연간 과세표준이 높아져 누진세율 구간(6%→15%→24%)이 올라가고, 미리 낸 세금보다 최종 결정세액이 커져 차액을 더 내게 됩니다."
+      }
+    ];
+
+    const related = renderRelatedCalcs([
+      { title: "2026 연말정산 환급금 계산기", desc: "1년 계속 근무 직장인의 공제 항목별 예상 환급액", href: "/year-end-tax/" },
+      { title: "퇴직소득세·세후 퇴직금 계산기", desc: "세전 퇴직금에서 근속연수공제·환산급여 세금 차감 후 실수령액", href: "/severance/retirement-tax/" },
+      { title: "맞벌이 항목별 몰아주기 비교", desc: "부부 카드 명의자·의료비 3% 문턱·교육비 귀속 비교", href: "/year-end-tax/couple-deduction/" },
+      { title: "실업급여 계산기", desc: "퇴사 후 비자발적 이직 시 구직급여 일액과 총액", href: "/unemployment/" }
+    ]);
+
+    writePage(
+      "/year-end-tax/mid-year/",
+      renderLayout({
+        routePath: "/year-end-tax/mid-year/",
+        title: "중도퇴사자·중도입사자 연말정산 계산기 2026 · 이직 전 직장 합산",
+        description: "중도퇴사자 5월 환급액, 중도입사자 예상 환급금, 연도 중 이직자의 전 직장 합산 세액까지 2026년 귀속 세법으로 계산합니다. 입력값은 서버로 보내지 않습니다.",
+        appendSiteName: false,
+        activeNav: "year-end-tax",
+        priority: "0.9",
+        breadcrumbs: [
+          { label: "홈", href: "/" },
+          { label: "연말정산 계산기", href: "/year-end-tax/" },
+          { label: "중도퇴사·중도입사·이직", href: "/year-end-tax/mid-year/" }
+        ],
+        featureList: [
+          "중도퇴사자 5월 종합소득세 추가 환급 예상액 계산",
+          "중도입사자 근로기간 지출분 기준 예상 환급금 계산",
+          "연도 중 이직자 전 직장 + 현 직장 합산 결정세액 및 추가납부 비교"
+        ],
+        faqs,
+        bodyHtml: `
+          <header class="page-head">
+            <div class="page-head-row">
+              <h1>2026 중도퇴사자 · 중도입사자 연말정산 계산기</h1>
+              <span class="meta-tag">2026 귀속 · 이직 전 직장 합산 포함</span>
+            </div>
+            <p class="subtitle">연도 중 퇴사해 5월 신고를 앞뒀거나, 중도입사·이직으로 전 직장 급여를 합산해야 할 때 예상 환급액과 추가 납부액을 계산합니다.</p>
+          </header>
+
+          <section class="calc-grid" aria-label="중도퇴사·중도입사·이직 연말정산 계산기">
+            <div class="sheet">
+              <h2 class="sheet-title">근무 형태 및 급여 입력</h2>
+              <div class="mode-tabs" id="my-mode-tabs" role="group" aria-label="근무 형태 선택">
+                <button type="button" class="chip-btn active" data-mode="leaver">중도퇴사자 (미취업)</button>
+                <button type="button" class="chip-btn" data-mode="joiner">중도입사자 (신규·재취업)</button>
+                <button type="button" class="chip-btn" data-mode="switcher">연도 중 이직 (전 직장 합산)</button>
+              </div>
+              <div class="field">
+                <label for="my-type">정산 유형</label>
+                <select id="my-type">
+                  <option value="leaver" selected>중도퇴사자 (퇴사 후 연말까지 미취업 · 5월 종소세 환급)</option>
+                  <option value="joiner">중도입사자 (연도 중 입사 · 현 직장 연말정산)</option>
+                  <option value="switcher">연도 중 이직자 (전 직장 + 현 직장 합산 연말정산)</option>
+                </select>
+              </div>
+              <div id="my-prev-box" hidden>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="my-prev-gross">전 직장 총급여 (비과세 제외)</label>
+                    <div class="input-wrap"><input id="my-prev-gross" type="number" min="0" step="100" value="3000" /><span class="input-unit">만 원</span></div>
+                  </div>
+                  <div class="field">
+                    <label for="my-prev-months">전 직장 근무 개월</label>
+                    <div class="input-wrap"><input id="my-prev-months" type="number" min="1" max="11" step="1" value="6" /><span class="input-unit">개월</span></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="my-prev-prepaid">전 직장 결정세액 (비워두면 퇴사 기본정산 추정)</label>
+                  <div class="input-wrap"><input id="my-prev-prepaid" type="number" min="0" step="10" value="" placeholder="자동 추정" /><span class="input-unit">만 원</span></div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="my-curr-gross" id="my-curr-gross-label">퇴사 직장 총급여 (비과세 제외)</label>
+                  <div class="input-wrap"><input id="my-curr-gross" type="number" min="0" step="100" value="2400" /><span class="input-unit">만 원</span></div>
+                  <div class="preset-row" id="my-curr-presets">
+                    <button type="button" class="chip-btn" data-preset="1800">1,800만</button>
+                    <button type="button" class="chip-btn" data-preset="2400">2,400만</button>
+                    <button type="button" class="chip-btn" data-preset="3000">3,000만</button>
+                    <button type="button" class="chip-btn" data-preset="4000">4,000만</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="my-curr-months" id="my-curr-months-label">퇴사 전 근무 개월</label>
+                  <div class="input-wrap"><input id="my-curr-months" type="number" min="1" max="12" step="1" value="6" /><span class="input-unit">개월</span></div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="my-curr-prepaid" id="my-curr-prepaid-label">퇴사 시 결정세액 (비워두면 퇴사 기본정산 추정)</label>
+                <div class="input-wrap"><input id="my-curr-prepaid" type="number" min="0" step="10" value="" placeholder="자동 추정" /><span class="input-unit">만 원</span></div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="my-deps">인적공제 (본인 포함)</label>
+                  <div class="input-wrap"><input id="my-deps" type="number" min="1" max="11" step="1" value="1" /><span class="input-unit">명</span></div>
+                </div>
+                <div class="field">
+                  <label for="my-children">자녀세액공제 (만 9세+)</label>
+                  <div class="input-wrap"><input id="my-children" type="number" min="0" max="5" step="1" value="0" /><span class="input-unit">명</span></div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="my-credit">근무기간 신용카드</label>
+                  <div class="input-wrap"><input id="my-credit" type="number" min="0" step="100" value="600" /><span class="input-unit">만 원</span></div>
+                </div>
+                <div class="field">
+                  <label for="my-debit">근무기간 체크·현금영수증</label>
+                  <div class="input-wrap"><input id="my-debit" type="number" min="0" step="100" value="400" /><span class="input-unit">만 원</span></div>
+                </div>
+              </div>
+              <details class="calc-details">
+                <summary>연금저축·IRP · 근무기간 월세 · 의료비 · 교육비 추가 입력</summary>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="my-pension">연간 연금저축·IRP (근무기간 무관)</label>
+                    <div class="input-wrap"><input id="my-pension" type="number" min="0" max="900" step="50" value="200" /><span class="input-unit">만 원</span></div>
+                  </div>
+                  <div class="field">
+                    <label for="my-rent">근무기간 월세 (연 1,000만 한도)</label>
+                    <div class="input-wrap"><input id="my-rent" type="number" min="0" step="50" value="0" /><span class="input-unit">만 원</span></div>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="my-medical">근무기간 의료비</label>
+                    <div class="input-wrap"><input id="my-medical" type="number" min="0" step="50" value="0" /><span class="input-unit">만 원</span></div>
+                  </div>
+                  <div class="field">
+                    <label for="my-education">근무기간 교육비</label>
+                    <div class="input-wrap"><input id="my-education" type="number" min="0" step="50" value="0" /><span class="input-unit">만 원</span></div>
+                  </div>
+                </div>
+              </details>
+              <p class="calc-note">2026년 귀속 소득세법 기준 예상치입니다. 입력값은 브라우저 안에서만 계산하며 서버로 보내지 않습니다.</p>
+            </div>
+            <div class="sheet receipt">
+              <h2 class="sheet-title">중도퇴사·입사 정산 예상치</h2>
+              <div class="result-summary">
+                <div class="result-label" id="res-my-label">${isDefRefund ? "5월 종합소득세 예상 추가 환급액" : "5월 종합소득세 예상 추가 납부액"}</div>
+                <div class="result-main num" id="res-my-main">${(isDefRefund ? "+" : "-") + Calc.formatWon(Math.abs(defRes.refundAmount))}</div>
+                <div class="result-sub num" id="res-my-sub">합산 총급여 ${Calc.formatWon(defRes.totalGross)} · 최종 결정세액 ${Calc.formatWon(defRes.determinedTotalTax)}</div>
+                <p class="result-note" id="res-my-note">퇴사할 때 회사는 기본공제만 넣고 정산합니다. 근무 기간에 쓴 카드·의료비·월세와 연간 연금저축을 다음 해 5월 종합소득세 신고에 넣으면 위 예상치만큼 더 돌려받을 수 있습니다.</p>
+              </div>
+              <table class="breakdown-table">
+                <tbody>
+                  <tr><th>합산 연간 총급여</th><td id="res-my-gross">${Calc.formatWon(defRes.totalGross)}</td></tr>
+                  <tr><th>근로소득금액</th><td id="res-my-earned">${Calc.formatWon(defRes.earnedIncome)}</td></tr>
+                  <tr><th>카드 소득공제</th><td id="res-my-card">${negWon(defRes.cardDeduction)}</td></tr>
+                  <tr><th>과세표준</th><td id="res-my-base">${Calc.formatWon(defRes.taxBase)} (${Math.round(defRes.marginalRate * 100)}% 구간)</td></tr>
+                  <tr><th>세액공제 합계</th><td id="res-my-credit">${negWon(defRes.totalTaxCredit)}</td></tr>
+                  <tr><th>최종 결정세액 (지방세 포함)</th><td id="res-my-det">${Calc.formatWon(defRes.determinedTotalTax)}</td></tr>
+                  <tr class="total-row"><th>기납부세액 (기준 세액)</th><td id="res-my-prepaid">${Calc.formatWon(defRes.prepaidTax)}</td></tr>
+                  <tr id="res-my-extra-row"><th id="res-my-extra-key">매달 원천징수 추정 대비 누적 환급</th><td id="res-my-extra-val">${(defRes.fullRefundVsMonthly >= 0 ? "+" : "-") + Calc.formatWon(Math.abs(defRes.fullRefundVsMonthly))}</td></tr>
+                </tbody>
+              </table>
+              ${renderResultActions("my")}
+            </div>
+          </section>
+
+          ${ruleTable}
+          ${scenarioTable}
+          ${renderOfficialLinks("yearEndTax")}
+          ${related}
+          ${renderFaqSection(faqs)}
+        `
+      })
+    );
+  }
+
+  /* 22. 맞벌이 부부 항목별 몰아주기 비교 계산기 (/year-end-tax/couple-deduction/) */
+  function buildCoupleDeductionPage() {
+    const defRes = Calc.calcCoupleAllocation({
+      husbandGross: 8000 * 10000,
+      wifeGross: 4000 * 10000,
+      children: 1,
+      otherDeps: 0,
+      sharedMedical: 250 * 10000,
+      sharedEducation: 300 * 10000,
+      sharedCreditCard: 600 * 10000,
+      sharedDebitCard: 800 * 10000
+    });
+    const b = defRes.best;
+    const fmtWin = (w, hS, wS) => {
+      if (w === "NONE") return "입력 없음";
+      if (w === "TIE") return "차이 없음 (동일)";
+      const d = Math.abs(hS - wS);
+      return (w === "H" ? "남편 유리" : "아내 유리") + (d > 0 ? " (+" + Calc.formatWon(d) + ")" : "");
+    };
+
+    const rulesTableHtml = `
+      <section class="section-block" aria-label="맞벌이 항목별 몰아주기 세법 규칙표">
+        <h2>맞벌이 부부 항목별 몰아주기 규칙표 (2026 귀속)</h2>
+        <p>무조건 연봉이 높은 쪽이나 낮은 쪽으로 다 넘길 수는 없습니다. 세법에서 합산·이전을 허용하는 항목과 금지하는 항목이 다릅니다.</p>
+        <div class="compare-table-wrap">
+          <table class="compare-table rule-table">
+            <thead>
+              <tr>
+                <th>공제 항목</th>
+                <th>몰아주기·합산 가능 여부</th>
+                <th>핵심 기준 (2026 세법)</th>
+                <th>유리한 배우자 원칙</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-current">
+                <td>신용·체크카드</td>
+                <td>합산 불가 · 카드 명의자 본인만</td>
+                <td>본인 총급여 25% 초과분부터 공제(자녀당 한도 +50만). 가족카드도 결제자 명의 기준</td>
+                <td>앞으로 쓸 생활비 카드는 25% 문턱이 낮은 쪽이나 한계세율이 높은 쪽을 비교해 선택</td>
+              </tr>
+              <tr>
+                <td>의료비</td>
+                <td>배우자 의료비 교차 가능 (부양가족은 기본공제자)</td>
+                <td>본인 총급여 3% 초과분의 15%(지방소득세 포함 16.5%)</td>
+                <td>3% 문턱이 낮은 저소득 배우자 쪽이 공제 대상 금액이 커져 유리한 경우가 많음</td>
+              </tr>
+              <tr>
+                <td>교육비</td>
+                <td>기본공제자만 가능 (교차 불가)</td>
+                <td>초중고 300만(초1·2 예체능 포함)·대학생 900만 한도 × 15%</td>
+                <td>해당 자녀·가족의 기본공제(150만)를 올린 배우자만 공제 가능</td>
+              </tr>
+              <tr>
+                <td>부양가족·자녀</td>
+                <td>중복 불가 · 부부 중 1명 선택</td>
+                <td>기본공제 1명당 150만 원 + 자녀세액공제(2026 만 9세+ 25·55·95만)</td>
+                <td>과세표준 세율 구간이 높은 쪽이 유리(단, 두 사람 세율 구간이 비슷하면 분할 유리)</td>
+              </tr>
+              <tr>
+                <td>보장성 보험료</td>
+                <td>기본공제자만 가능</td>
+                <td>피보험자가 기본공제 대상일 때 연 100만 한도 × 12%</td>
+                <td>계약자·피보험자 요건을 맞추고 기본공제를 받는 배우자가 공제</td>
+              </tr>
+              <tr>
+                <td>기부금</td>
+                <td>본인·기본공제자 지출분만</td>
+                <td>일반 지정기부 1,000만 이하 15%, 초과 30%(근로소득금액 30% 한도)</td>
+                <td>기본공제를 올린 배우자 귀속(고향사랑기부금은 기부자 본인만)</td>
+              </tr>
+              <tr>
+                <td>월세 세액공제</td>
+                <td>2026 주말부부 각자 가능</td>
+                <td>무주택·총급여 8,000만 이하, 부부 합산 연 1,000만 원 한도(15~17%)</td>
+                <td>총급여 5,500만 이하(17%) 배우자 우선 활용</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+
+    const samplePairs = [
+      { label: "남편 6,000만 · 아내 4,000만", h: 60000000, w: 40000000 },
+      { label: "남편 8,000만 · 아내 4,000만", h: 80000000, w: 40000000 },
+      { label: "남편 1억 · 아내 5,000만", h: 100000000, w: 50000000 },
+      { label: "남편 7,000만 · 아내 6,000만", h: 70000000, w: 60000000 }
+    ];
+    const sampleCompare = renderCompareTable({
+      title: "맞벌이 연봉 조합별 몰아주기 절세 비교 (예상치)",
+      subtitle: "자녀 1명 · 의료비 250만 · 자녀 교육비 300만 · 생활비 카드 1,400만(신용 600만+체크 800만) 기준입니다.",
+      headers: [
+        { label: "부부 연봉 조합" },
+        { label: "남편 전부 몰기", num: true },
+        { label: "아내 전부 몰기", num: true },
+        { label: "항목별 최적 배분", num: true },
+        { label: "최악 대비 절세", num: true }
+      ],
+      rows: samplePairs.map((p, idx) => {
+        const r = Calc.calcCoupleAllocation({
+          husbandGross: p.h,
+          wifeGross: p.w,
+          children: 1,
+          otherDeps: 0,
+          sharedMedical: 2500000,
+          sharedEducation: 3000000,
+          sharedCreditCard: 6000000,
+          sharedDebitCard: 8000000
+        });
+        return {
+          current: idx === 1,
+          cells: [
+            p.label,
+            Calc.formatWon(r.allHusband.totalTax),
+            Calc.formatWon(r.allWife.totalTax),
+            Calc.formatWon(r.best.totalTax),
+            Calc.formatWon(r.maxSavings)
+          ]
+        };
+      })
+    });
+
+    const faqs = [
+      {
+        q: "맞벌이 부부는 신용카드 사용액을 합산해서 한 사람에게 몰아줄 수 있나요?",
+        a: "아니요. 신용카드·체크카드·현금영수증은 부부 합산이 불가능하며, 반드시 결제한 카드 명의자 본인의 연말정산에만 반영됩니다. 가족카드를 발급받아도 대금 결제자(명의자) 실적으로 잡힙니다. 따라서 연말정산 때 옮길 수 없고, 연초나 하반기부터 누구 명의 카드로 생활비를 결제할지 미리 정해야 합니다."
+      },
+      {
+        q: "의료비는 무조건 연봉이 낮은 배우자에게 몰아주는 것이 유리한가요?",
+        a: "총급여 3% 문턱이 낮은 쪽이 공제 대상 금액이 커져서 대부분 유리합니다. 예를 들어 남편 연봉이 8,000만 원(3% 문턱 240만 원), 아내가 4,000만 원(문턱 120만 원)이면 의료비 250만 원은 남편에게는 10만 원만 공제 대상이지만 아내에게는 130만 원이 공제 대상이 됩니다. 다만 저소득 배우자의 결정세액이 이미 0원에 가까우면 세액을 더 깎을 수 없으므로 위 계산기로 결정세액 잔여분까지 같이 확인해야 합니다."
+      },
+      {
+        q: "자녀 기본공제는 남편이 받고, 자녀 교육비만 아내가 공제받을 수 있나요?",
+        a: "불가능합니다. 자녀의 교육비·보장성 보험료·기부금은 그 자녀의 기본공제(150만 원)를 올린 배우자만 공제받을 수 있습니다. 자녀가 둘 이상이면 첫째는 남편, 둘째는 아내 식으로 자녀 단위로 나누어 각자 맡은 자녀의 교육비를 공제하는 것은 가능합니다."
+      },
+      {
+        q: "맞벌이 부부인데 배우자 본인의 의료비를 내가 대신 결제해도 공제되나요?",
+        a: "네, 의료비는 소득 요건과 나이 요건이 없어 배우자를 위해 본인이 직접 지출한 의료비는 공제받을 수 있습니다. 단, 부부가 같은 의료비 영수증을 중복으로 올리면 가산세 대상이 되므로 반드시 한 사람만 공제받아야 합니다."
+      }
+    ];
+
+    const related = renderRelatedCalcs([
+      { title: "맞벌이 부부 연말정산 절세 계산기", desc: "부부 연봉 조합별 프리셋과 전체 절세 시뮬레이션", href: "/couple-tax/" },
+      { title: "신용카드 공제한도 계산기", desc: "총급여 25% 문턱과 2026 자녀 추가한도 최대 400만 원", href: "/year-end-tax/card-deduction/" },
+      { title: "의료비 세액공제 계산기", desc: "총급여 3% 초과분 15% 환급액 상세 확인", href: "/year-end-tax/medical-deduction/" },
+      { title: "중도퇴사·중도입사·이직 연말정산", desc: "부부 중 한 명이 이직·퇴사했을 때 합산 정산 계산", href: "/year-end-tax/mid-year/" }
+    ]);
+
+    writePage(
+      "/year-end-tax/couple-deduction/",
+      renderLayout({
+        routePath: "/year-end-tax/couple-deduction/",
+        title: "맞벌이 부부 몰아주기 계산기 2026 · 카드·의료비·교육비 비교",
+        description: "남편과 아내 총급여, 카드·의료비·교육비·부양가족을 넣으면 2026년 귀속 항목별 유리한 몰아주기 조합과 절세액을 비교합니다. 카드 명의자·의료비 3% 문턱 규칙표 포함.",
+        appendSiteName: false,
+        activeNav: "couple-tax",
+        priority: "0.9",
+        breadcrumbs: [
+          { label: "홈", href: "/" },
+          { label: "연말정산 계산기", href: "/year-end-tax/" },
+          { label: "맞벌이 항목별 몰아주기 비교", href: "/year-end-tax/couple-deduction/" }
+        ],
+        featureList: [
+          "카드 25% 문턱·의료비 3% 문턱·교육비 기본공제자 귀속 항목별 비교",
+          "맞벌이 부부 항목별 몰아주기 가능 여부 세법 규칙표 제공",
+          "남편 몰아주기 vs 아내 몰아주기 vs 항목별 최적 배분 합산 세액 비교"
+        ],
+        faqs,
+        bodyHtml: `
+          <header class="page-head">
+            <div class="page-head-row">
+              <h1>2026 맞벌이 부부 항목별 몰아주기 비교 계산기</h1>
+              <span class="meta-tag">2026 귀속 · 항목별 규칙표 포함</span>
+            </div>
+            <p class="subtitle">카드값, 의료비, 교육비, 부양가족을 남편과 아내 중 누구 쪽에 두는 게 덜 내는지 2026년 세법 귀속 원칙에 맞춰 항목별로 비교합니다.</p>
+          </header>
+
+          <section class="calc-grid" aria-label="맞벌이 항목별 몰아주기 계산기">
+            <div class="sheet">
+              <h2 class="sheet-title">부부 급여 및 항목별 지출 입력</h2>
+              <div class="field-row">
+                <div class="field">
+                  <label for="ca-husband">남편 총급여 (비과세 제외)</label>
+                  <div class="input-wrap"><input id="ca-husband" type="number" min="0" step="100" value="8000" /><span class="input-unit">만 원</span></div>
+                </div>
+                <div class="field">
+                  <label for="ca-wife">아내 총급여 (비과세 제외)</label>
+                  <div class="input-wrap"><input id="ca-wife" type="number" min="0" step="100" value="4000" /><span class="input-unit">만 원</span></div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="ca-children">자녀 수 (2026 만 9세+)</label>
+                  <div class="input-wrap"><input id="ca-children" type="number" min="0" max="5" step="1" value="1" /><span class="input-unit">명</span></div>
+                </div>
+                <div class="field">
+                  <label for="ca-other-deps">기타 부양가족 (부모님 등)</label>
+                  <div class="input-wrap"><input id="ca-other-deps" type="number" min="0" max="6" step="1" value="0" /><span class="input-unit">명</span></div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="ca-medical">의료비 지출액 (총급여 3% 문턱 비교)</label>
+                  <div class="input-wrap"><input id="ca-medical" type="number" min="0" step="50" value="250" /><span class="input-unit">만 원</span></div>
+                </div>
+                <div class="field">
+                  <label for="ca-education">자녀·부양가족 교육비 (기본공제자 귀속)</label>
+                  <div class="input-wrap"><input id="ca-education" type="number" min="0" step="50" value="300" /><span class="input-unit">만 원</span></div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="ca-credit">생활비 신용카드 (결제 명의 선택분)</label>
+                  <div class="input-wrap"><input id="ca-credit" type="number" min="0" step="100" value="600" /><span class="input-unit">만 원</span></div>
+                </div>
+                <div class="field">
+                  <label for="ca-debit">생활비 체크·현금영수증 (결제 명의 선택분)</label>
+                  <div class="input-wrap"><input id="ca-debit" type="number" min="0" step="100" value="800" /><span class="input-unit">만 원</span></div>
+                </div>
+              </div>
+              <details class="calc-details">
+                <summary>이미 각자 쓴 본인 명의 카드 사용액 추가 입력 (합산 불가)</summary>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="ca-h-own">남편 기존 본인 카드 사용액</label>
+                    <div class="input-wrap"><input id="ca-h-own" type="number" min="0" step="100" value="0" /><span class="input-unit">만 원</span></div>
+                  </div>
+                  <div class="field">
+                    <label for="ca-w-own">아내 기존 본인 카드 사용액</label>
+                    <div class="input-wrap"><input id="ca-w-own" type="number" min="0" step="100" value="0" /><span class="input-unit">만 원</span></div>
+                  </div>
+                </div>
+              </details>
+              <p class="calc-note">2026년 귀속 세법 기준 예상치입니다. 입력값은 브라우저 안에서만 계산하며 서버로 보내지 않습니다.</p>
+            </div>
+            <div class="sheet receipt">
+              <h2 class="sheet-title">항목별 최적 몰아주기 결과</h2>
+              <div class="result-summary">
+                <div class="result-label">최적 배분 시 부부 합산 결정세액 (예상치)</div>
+                <div class="result-main num" id="res-ca-main">${Calc.formatWon(b.totalTax)}</div>
+                <div class="result-sub num" id="res-ca-sub">최악 조합 대비 연 ${Calc.formatWon(defRes.maxSavings)} 절세 (예상치)</div>
+                <p class="result-note" id="res-ca-note">신용·체크카드는 이미 결제한 금액을 부부끼리 합산하거나 넘길 수 없습니다. 생활비 카드 결과는 앞으로 결제할 카드 명의자를 고를 때 참고하세요.</p>
+              </div>
+              <table class="breakdown-table">
+                <tbody>
+                  <tr><th>부양가족 배분</th><td id="res-ca-deps" class="wrap-cell">남편 ${b.hChild + b.hOther}명 · 아내 ${b.wChild + b.wOther}명</td></tr>
+                  <tr><th>생활비 카드 명의</th><td id="res-ca-card" class="wrap-cell">${fmtWin(defRes.items.card.winner, defRes.items.card.hSave, defRes.items.card.wSave)}</td></tr>
+                  <tr><th>의료비 몰아주기</th><td id="res-ca-med" class="wrap-cell">${fmtWin(defRes.items.medical.winner, defRes.items.medical.hSave, defRes.items.medical.wSave)}</td></tr>
+                  <tr><th>교육비 귀속</th><td id="res-ca-edu" class="wrap-cell">${b.eduTo === "H" ? "남편 귀속" : "아내 귀속"} (기본공제자)</td></tr>
+                  <tr><th>최적 시 각자 세액</th><td id="res-ca-each" class="wrap-cell">남편 ${Calc.formatWon(b.husbandTax)} + 아내 ${Calc.formatWon(b.wifeTax)}</td></tr>
+                  <tr><th>남편에게 전부 몰 때</th><td id="res-ca-all-h">${Calc.formatWon(defRes.allHusband.totalTax)}</td></tr>
+                  <tr><th>아내에게 전부 몰 때</th><td id="res-ca-all-w">${Calc.formatWon(defRes.allWife.totalTax)}</td></tr>
+                  <tr class="total-row"><th>최악 조합 대비 절세</th><td id="res-ca-savings">${Calc.formatWon(defRes.maxSavings)}</td></tr>
+                </tbody>
+              </table>
+              ${renderResultActions("ca")}
+            </div>
+          </section>
+
+          <section class="section-block" aria-label="입력값 기준 남편 vs 아내 항목별 비교">
+            <h2>입력값 기준 남편 vs 아내 항목별 유불리 비교</h2>
+            <p>위에서 입력한 급여와 지출액을 기준으로, 각 항목을 남편 쪽과 아내 쪽에 넣었을 때의 문턱과 단독 절세액(지방소득세 포함)입니다.</p>
+            <div class="compare-table-wrap">
+              <table class="compare-table compact-table">
+                <thead>
+                  <tr>
+                    <th>항목</th>
+                    <th class="num-col">남편 기준</th>
+                    <th class="num-col">아내 기준</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>기본 한계세율 구간</td>
+                    <td class="num-col" id="ca-tbl-rate-h">${Math.round(defRes.hBaseRate * 100)}% 구간</td>
+                    <td class="num-col" id="ca-tbl-rate-w">${Math.round(defRes.wBaseRate * 100)}% 구간</td>
+                  </tr>
+                  <tr>
+                    <td>카드 25% 공제 문턱</td>
+                    <td class="num-col" id="ca-tbl-card-th-h">${Calc.formatWon(defRes.thresholds.hCardThreshold)}</td>
+                    <td class="num-col" id="ca-tbl-card-th-w">${Calc.formatWon(defRes.thresholds.wCardThreshold)}</td>
+                  </tr>
+                  <tr>
+                    <td>생활비 카드 단독 절세액</td>
+                    <td class="num-col" id="ca-tbl-card-save-h">${Calc.formatWon(defRes.items.card.hSave)}</td>
+                    <td class="num-col" id="ca-tbl-card-save-w">${Calc.formatWon(defRes.items.card.wSave)}</td>
+                  </tr>
+                  <tr>
+                    <td>의료비 3% 공제 문턱</td>
+                    <td class="num-col" id="ca-tbl-med-th-h">${Calc.formatWon(defRes.thresholds.hMedThreshold)}</td>
+                    <td class="num-col" id="ca-tbl-med-th-w">${Calc.formatWon(defRes.thresholds.wMedThreshold)}</td>
+                  </tr>
+                  <tr>
+                    <td>의료비 단독 절세액</td>
+                    <td class="num-col" id="ca-tbl-med-save-h">${Calc.formatWon(defRes.items.medical.hSave)}</td>
+                    <td class="num-col" id="ca-tbl-med-save-w">${Calc.formatWon(defRes.items.medical.wSave)}</td>
+                  </tr>
+                  <tr>
+                    <td>교육비 단독 절세액 (기본공제 포함)</td>
+                    <td class="num-col" id="ca-tbl-edu-save-h">${Calc.formatWon(defRes.items.education.hSave)}</td>
+                    <td class="num-col" id="ca-tbl-edu-save-w">${Calc.formatWon(defRes.items.education.wSave)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          ${rulesTableHtml}
+          ${sampleCompare}
+          ${renderOfficialLinks("coupleTax")}
+          ${related}
+          ${renderFaqSection(faqs)}
+        `
+      })
+    );
+  }
+
+  /* 23. 퇴직소득세 · 세후 퇴직금 계산기 (/severance/retirement-tax/) */
+  function buildRetirementTaxPage() {
+    const defRes = Calc.calcRetirementTax({ gross: 3000 * 10000, serviceYears: 5, serviceMonths: 0, payoutType: "lumpSum" });
+
+    const matrixCases = [
+      { grossMan: 1000, years: 3, label: "1,000만 원 · 3년" },
+      { grossMan: 3000, years: 5, label: "3,000만 원 · 5년" },
+      { grossMan: 5000, years: 7, label: "5,000만 원 · 7년" },
+      { grossMan: 10000, years: 10, label: "1억 원 · 10년" },
+      { grossMan: 15000, years: 15, label: "1억 5,000만 원 · 15년" },
+      { grossMan: 20000, years: 20, label: "2억 원 · 20년" }
+    ];
+    const compareTable = renderCompareTable({
+      title: "세전 퇴직금 · 근속연수별 퇴직소득세 및 세후 퇴직금 (2026 세법)",
+      subtitle: "퇴직소득세와 지방소득세(10%)를 합친 일시금 세후 예상액과, 만 55세 이후 IRP 연금(10년 이하 30% 감면) 수령 시 세후액입니다.",
+      headers: [
+        { label: "세전 퇴직금 · 근속" },
+        { label: "근속연수공제", num: true },
+        { label: "일시금 세금 합계", num: true },
+        { label: "일시금 세후액", num: true },
+        { label: "IRP 연금 세후(30%↓)", num: true }
+      ],
+      rows: matrixCases.map((c, idx) => {
+        const r = Calc.calcRetirementTax({ gross: c.grossMan * 10000, serviceYears: c.years, payoutType: "lumpSum" });
+        return {
+          current: idx === 1,
+          cells: [
+            c.label,
+            Calc.formatWon(r.serviceDeduction),
+            Calc.formatWon(r.totalTax),
+            Calc.formatWon(r.netLumpSum),
+            Calc.formatWon(r.irp10.net)
+          ]
+        };
+      })
+    });
+
+    const bracketTable = renderCompareTable({
+      title: "2026년 퇴직소득 근속연수공제 · 환산급여공제 기준표",
+      subtitle: "근속연수는 1년 미만 남은 기간을 1년으로 올립니다(소득세법 제48조).",
+      headers: [
+        { label: "구분" },
+        { label: "구간" },
+        { label: "공제 산식" }
+      ],
+      rows: [
+        { current: false, cells: ["근속연수공제", "5년 이하", "100만 원 × 근속연수"] },
+        { current: false, cells: ["근속연수공제", "6년 ~ 10년", "500만 원 + 200만 원 × (근속연수 − 5)"] },
+        { current: false, cells: ["근속연수공제", "11년 ~ 20년", "1,500만 원 + 250만 원 × (근속연수 − 10)"] },
+        { current: false, cells: ["근속연수공제", "21년 이상", "4,000만 원 + 300만 원 × (근속연수 − 20)"] },
+        { current: false, cells: ["환산급여공제", "800만 원 이하", "환산급여 전액 (100%)"] },
+        { current: false, cells: ["환산급여공제", "800만 ~ 7,000만 원", "800만 원 + 초과액 × 60%"] },
+        { current: false, cells: ["환산급여공제", "7,000만 ~ 1억 원", "4,520만 원 + 초과액 × 55%"] },
+        { current: false, cells: ["환산급여공제", "1억 ~ 3억 원", "6,170만 원 + 초과액 × 45%"] },
+        { current: false, cells: ["환산급여공제", "3억 원 초과", "1억 5,170만 원 + 초과액 × 35%"] }
+      ]
+    });
+
+    const faqs = [
+      {
+        q: "고용노동부나 네이버 퇴직금 계산기 금액과 여기 세후 퇴직금이 왜 다른가요?",
+        a: "고용노동부와 포털 위젯은 세금을 떼기 전 법정 퇴직금(세전)만 계산해 줍니다. 실제로 퇴직금을 일시금으로 찾으면 근속연수공제와 환산급여공제를 거쳐 퇴직소득세와 지방소득세(10%)가 빠집니다. 이 페이지는 세전 퇴직금에서 세금을 뺀 세후 예상 수령액을 바로 보여 줍니다."
+      },
+      {
+        q: "근속연수가 3년 2개월이면 퇴직소득세 계산할 때 몇 년으로 치나요?",
+        a: "4년으로 계산합니다. 소득세법 제48조 제2항에 따라 퇴직소득 근속연수는 1년 미만의 기간이 있으면 무조건 1년으로 올립니다. 근속연수가 1년 늘어나면 근속연수공제가 커지고 환산급여가 낮아져 세금이 줄어듭니다."
+      },
+      {
+        q: "IRP로 받으면 퇴직소득세를 아예 안 내는 건가요?",
+        a: "퇴직금을 IRP로 옮길 때는 세금을 떼지 않고 세전 전액이 들어갑니다(과세이연). 다만 나중에 돈을 찾을 때 세금을 냅니다. 중도 해지해 일시금으로 찾으면 원래 퇴직소득세 100%를 내고, 만 55세 이후 연금으로 나누어 받으면 실제 수령 연차에 따라 30%(10년 이하), 40%(11~20년차), 50%(21년차 이후, 2026년 신설)를 감면받습니다."
+      },
+      {
+        q: "퇴직금을 300만 원 이하로 받거나 만 55세 이후에 퇴직해도 IRP로 받아야 하나요?",
+        a: "아니요. 퇴직급여가 300만 원 이하이거나 만 55세 이후 퇴직하는 경우 등은 IRP 의무 이전 예외에 해당해 일반 급여 계좌로 바로 일시금 수령할 수 있습니다. 이때 회사가 퇴직소득세와 지방소득세를 떼고 세후 금액을 입금합니다."
+      }
+    ];
+
+    const related = renderRelatedCalcs([
+      { title: "법정 퇴직금 계산기 (월급 기준)", desc: "세전 퇴직금을 아직 모른다면 퇴직 전 3개월 월급으로 먼저 계산", href: "/severance/" },
+      { title: "중도퇴사·중도입사·이직 연말정산", desc: "퇴사 연도 근로소득 정산과 5월 추가 환급액 확인", href: "/year-end-tax/mid-year/" },
+      { title: "실업급여 계산기", desc: "퇴사 후 구직급여 일액과 총 예상 수령액", href: "/unemployment/" },
+      { title: "연금저축·IRP 세액공제 계산기", desc: "IRP 추가 납입 시 연말정산 최대 148.5만 원 환급", href: "/year-end-tax/pension-irp/" }
+    ]);
+
+    writePage(
+      "/severance/retirement-tax/",
+      renderLayout({
+        routePath: "/severance/retirement-tax/",
+        title: "퇴직소득세·세후 퇴직금 계산기 2026 · 환산급여·근속연수공제",
+        description: "세전 퇴직금과 근속연수만 넣으면 2026년 세법 기준 근속연수공제·환산급여·퇴직소득세와 세후 실수령액, IRP 연금 수령 시 30~50% 절세액까지 계산합니다.",
+        appendSiteName: false,
+        activeNav: "severance",
+        priority: "0.9",
+        breadcrumbs: [
+          { label: "홈", href: "/" },
+          { label: "퇴직금 계산기", href: "/severance/" },
+          { label: "퇴직소득세·세후 퇴직금", href: "/severance/retirement-tax/" }
+        ],
+        featureList: [
+          "세전 퇴직금 기준 2026년 퇴직소득세(국세+지방소득세) 및 세후 실수령액 산출",
+          "근속연수공제·환산급여·환산급여공제·과세표준 단계별 계산 내역 표시",
+          "일시금 vs IRP 연금 수령(10년 이하 30%·11~20년 40%·21년차+ 50% 감면) 비교"
+        ],
+        faqs,
+        bodyHtml: `
+          <header class="page-head">
+            <div class="page-head-row">
+              <h1>2026 퇴직소득세 · 세후 퇴직금 계산기</h1>
+              <span class="meta-tag">2026 세법 · 환산급여·근속연수공제</span>
+            </div>
+            <p class="subtitle">고용노동부나 회사에서 확인한 세전 퇴직금과 근속연수를 넣으면 퇴직소득세를 뺀 세후 예상 실수령액과 IRP 연금 절세액을 계산합니다.</p>
+          </header>
+
+          <section class="calc-grid" aria-label="퇴직소득세·세후 퇴직금 계산기">
+            <div class="sheet">
+              <h2 class="sheet-title">세전 퇴직금 및 근속기간 입력</h2>
+              <div class="field">
+                <label for="rt-gross">세전 퇴직금 (퇴직급여 총액)</label>
+                <div class="input-wrap"><input id="rt-gross" type="number" min="0" step="100" value="3000" /><span class="input-unit">만 원</span></div>
+                <div class="preset-row" id="rt-presets">
+                  <button type="button" class="chip-btn" data-preset="1000">1,000만</button>
+                  <button type="button" class="chip-btn" data-preset="3000">3,000만</button>
+                  <button type="button" class="chip-btn" data-preset="5000">5,000만</button>
+                  <button type="button" class="chip-btn" data-preset="10000">1억</button>
+                  <button type="button" class="chip-btn" data-preset="20000">2억</button>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="rt-years">근속기간 (년)</label>
+                  <div class="input-wrap"><input id="rt-years" type="number" min="0" max="50" step="1" value="5" /><span class="input-unit">년</span></div>
+                </div>
+                <div class="field">
+                  <label for="rt-months">추가 개월 <span class="field-hint">1개월 이상 시 1년 올림</span></label>
+                  <div class="input-wrap"><input id="rt-months" type="number" min="0" max="11" step="1" value="0" /><span class="input-unit">개월</span></div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="rt-payout">수령 방식 비교</label>
+                <select id="rt-payout">
+                  <option value="lumpSum" selected>일시금 수령 (퇴직소득세 100% 과세)</option>
+                  <option value="irp10">IRP 연금 수령 · 10년 이하 (퇴직소득세 30% 감면)</option>
+                  <option value="irp11">IRP 연금 수령 · 11~20년차 (퇴직소득세 40% 감면)</option>
+                  <option value="irp21">IRP 연금 수령 · 21년차 이후 (퇴직소득세 50% 감면 · 2026 신설)</option>
+                </select>
+              </div>
+              <p class="calc-note">세전 퇴직금을 모른다면 먼저 <a href="/severance/">월급 기준 퇴직금 계산기</a>에서 세전 금액을 확인하세요. 2026년 세법 기준 예상치이며 입력값은 서버로 보내지 않습니다.</p>
+            </div>
+            <div class="sheet receipt">
+              <h2 class="sheet-title">세후 퇴직금 · 퇴직소득세 내역</h2>
+              <div class="result-summary">
+                <div class="result-label" id="res-rt-label">예상 세후 퇴직금 (일시금 수령)</div>
+                <div class="result-main num" id="res-rt-main">${Calc.formatWon(defRes.netLumpSum)}</div>
+                <div class="result-sub num" id="res-rt-sub">퇴직소득세 등 ${Calc.formatWon(defRes.totalTax)} · 실효세율 ${Calc.formatPercent(defRes.effectiveRate, 2)}</div>
+                <p class="result-note" id="res-rt-note">퇴직금이 300만 원을 넘고 만 55세 미만이면 세전 금액이 IRP 계좌로 먼저 입금됩니다. 바로 해지해 일시금으로 찾으면 위 일시금 세금이 빠지고, 55세 이후 연금으로 나누어 받으면 세금이 30~50% 줄어듭니다.</p>
+              </div>
+              <table class="breakdown-table">
+                <tbody>
+                  <tr><th>적용 근속연수</th><td id="res-rt-years">${defRes.wholeYears}년 (1년 미만 올림)</td></tr>
+                  <tr><th>① 근속연수공제</th><td id="res-rt-sded">${negWon(defRes.serviceDeduction)}</td></tr>
+                  <tr><th>② 환산급여 (×12÷근속)</th><td id="res-rt-conv">${Calc.formatWon(defRes.convertedIncome)}</td></tr>
+                  <tr><th>③ 환산급여공제</th><td id="res-rt-cded">${negWon(defRes.convertedDeduction)}</td></tr>
+                  <tr><th>④ 환산 과세표준</th><td id="res-rt-base">${Calc.formatWon(defRes.convertedTaxBase)} (${Math.round(defRes.convertedMarginalRate * 100)}%)</td></tr>
+                  <tr><th>퇴직소득세 (국세)</th><td id="res-rt-nat">${Calc.formatWon(defRes.retirementIncomeTax)}</td></tr>
+                  <tr><th>지방소득세 (10%)</th><td id="res-rt-loc">${Calc.formatWon(defRes.localIncomeTax)}</td></tr>
+                  <tr><th>일시금 세금 합계</th><td id="res-rt-totaltax">${negWon(defRes.totalTax)}</td></tr>
+                  <tr class="total-row"><th>일시금 세후 예상액</th><td id="res-rt-net">${Calc.formatWon(defRes.netLumpSum)}</td></tr>
+                  <tr><th>IRP 연금 10년 이하 (30%↓)</th><td id="res-rt-irp10" class="wrap-cell">${Calc.formatWon(defRes.irp10.net)} (세금 ${Calc.formatWon(defRes.irp10.totalTax)})</td></tr>
+                  <tr><th>IRP 연금 21년차+ (50%↓)</th><td id="res-rt-irp21" class="wrap-cell">${Calc.formatWon(defRes.irp21.net)} (세금 ${Calc.formatWon(defRes.irp21.totalTax)})</td></tr>
+                </tbody>
+              </table>
+              ${renderResultActions("rt")}
+            </div>
+          </section>
+
+          ${compareTable}
+          ${bracketTable}
+          ${renderOfficialLinks("severance")}
+          ${related}
+          ${renderFaqSection(faqs)}
+        `
+      })
+    );
+  }
+
   buildYearEndTaxPages();
   buildCoupleTaxPage();
   buildBusinessTaxPages();
@@ -2958,4 +3735,7 @@ module.exports = function buildExtendedPages(ctx) {
   buildOtherIncomePage();
   buildHoldingTaxPages();
   buildEitcPage();
+  buildMidYearTaxPage();
+  buildCoupleDeductionPage();
+  buildRetirementTaxPage();
 };

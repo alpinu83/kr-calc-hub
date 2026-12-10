@@ -358,6 +358,9 @@ const INDEXED_SUBPAGES = new Set([
   "/year-end-tax/child-credit/",
   "/year-end-tax/medical-deduction/",
   "/year-end-tax/education-deduction/",
+  "/year-end-tax/mid-year/",
+  "/year-end-tax/couple-deduction/",
+  "/severance/retirement-tax/",
   "/car-tax/january-prepay/",
   "/car-tax/hybrid/",
   "/car-tax/ev/",
@@ -708,6 +711,9 @@ function renderLayout({
             <h3>가이드 · 참고</h3>
           </div>
           <div class="drawer-util-links">
+            <a class="drawer-util-pill" href="/year-end-tax/mid-year/">중도퇴사·이직 정산</a>
+            <a class="drawer-util-pill" href="/year-end-tax/couple-deduction/">맞벌이 몰아주기 비교</a>
+            <a class="drawer-util-pill" href="/severance/retirement-tax/">세후 퇴직금 계산기</a>
             <a class="drawer-util-pill${activeNav === "tips" ? " active" : ""}" href="/tips/">절세 꿀팁 80선</a>
             ${GUIDES.length ? `<a class="drawer-util-pill${activeNav === "guide" ? " active" : ""}" href="/guide/">궁금한 세금(FAQ)</a>` : ""}
             <a class="drawer-util-pill" href="/links/">공식 사이트 모음</a>
@@ -2095,7 +2101,12 @@ function buildSeverancePages() {
         ${renderAdSlot("calcMid")}
         ${renderTaxTipsSection("severance")}
         ${renderAffiliateCard("severance")}
-          ${renderOfficialLinks("severance")}
+        ${renderOfficialLinks("severance")}
+        ${renderRelatedCalcs([
+          { title: "퇴직소득세·세후 퇴직금 계산기", desc: "세전 퇴직금을 이미 안다면 근속연수공제·환산급여·IRP 절세액 바로 계산", href: "/severance/retirement-tax/" },
+          { title: "중도퇴사·중도입사·이직 연말정산", desc: "퇴사 연도 5월 환급 및 전 직장 합산 정산 예상액", href: "/year-end-tax/mid-year/" },
+          { title: "실업급여 계산기", desc: "퇴사 후 구직급여 일액과 총 수령액 확인", href: "/unemployment/" }
+        ])}
         ${matrixLinks(null)}
         ${renderFaqSection(severanceFaqs)}
       `
@@ -3127,6 +3138,9 @@ function buildHomePage() {
             <a class="matrix-pill" href="/year-end-tax/medical-deduction/">의료비 세액공제 (3% 초과)</a>
             <a class="matrix-pill" href="/year-end-tax/child-credit/">2026 자녀세액공제 (25·55만)</a>
             <a class="matrix-pill" href="/year-end-tax/checklist/">12월 막판 절세 체크리스트</a>
+            <a class="matrix-pill" href="/year-end-tax/mid-year/">중도퇴사·중도입사·이직 연말정산</a>
+            <a class="matrix-pill" href="/year-end-tax/couple-deduction/">맞벌이 항목별 몰아주기 비교</a>
+            <a class="matrix-pill" href="/severance/retirement-tax/">퇴직소득세·세후 퇴직금 계산기</a>
             <a class="matrix-pill" href="/couple-tax/">맞벌이 부부 최적 몰아주기</a>
             <a class="matrix-pill" href="/salary/2026-vs-2025/">2026 vs 2025·2027 실수령액 비교</a>
             <a class="matrix-pill" href="/salary/5000-manwon/">연봉 5,000만 원 실수령액</a>

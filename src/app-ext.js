@@ -699,6 +699,349 @@
     update();
   }
 
+  // 21. 중도퇴사자 · 중도입사자 · 이직 연말정산 계산기
+  function initMidYearTax() {
+    if (!$("my-type")) return;
+    const fields = [
+      { param: "type", id: "my-type" },
+      { param: "prevGross", id: "my-prev-gross" },
+      { param: "prevMonths", id: "my-prev-months" },
+      { param: "prevPrepaid", id: "my-prev-prepaid" },
+      { param: "currGross", id: "my-curr-gross" },
+      { param: "currMonths", id: "my-curr-months" },
+      { param: "currPrepaid", id: "my-curr-prepaid" },
+      { param: "deps", id: "my-deps" },
+      { param: "children", id: "my-children" },
+      { param: "credit", id: "my-credit" },
+      { param: "debit", id: "my-debit" },
+      { param: "pension", id: "my-pension" },
+      { param: "rent", id: "my-rent" },
+      { param: "medical", id: "my-medical" },
+      { param: "education", id: "my-education" }
+    ];
+
+    function parseOptManwon(id) {
+      const el = $(id);
+      if (!el || el.value === "") return null;
+      return num(id) * 10000;
+    }
+
+    function compute() {
+      return Calc.calcMidYearTax({
+        type: val("my-type", "leaver"),
+        prevGross: num("my-prev-gross") * 10000,
+        prevMonths: num("my-prev-months", 6),
+        prevPrepaid: parseOptManwon("my-prev-prepaid"),
+        currGross: num("my-curr-gross") * 10000,
+        currMonths: num("my-curr-months", 6),
+        currPrepaid: parseOptManwon("my-curr-prepaid"),
+        dependents: num("my-deps", 1),
+        children: num("my-children", 0),
+        creditCard: num("my-credit") * 10000,
+        debitCash: num("my-debit") * 10000,
+        pensionIrp: num("my-pension") * 10000,
+        monthlyRentAnnual: num("my-rent") * 10000,
+        medical: num("my-medical") * 10000,
+        education: num("my-education") * 10000
+      });
+    }
+
+    function update() {
+      const t = val("my-type", "leaver");
+      const prevBox = $("my-prev-box");
+      if (prevBox) prevBox.hidden = t !== "switcher";
+
+      const currGrossLabel = $("my-curr-gross-label");
+      const currMonthsLabel = $("my-curr-months-label");
+      const currPrepaidLabel = $("my-curr-prepaid-label");
+      if (currGrossLabel) {
+        currGrossLabel.textContent =
+          t === "leaver"
+            ? "퇴사 직장 총급여 (비과세 제외)"
+            : t === "joiner"
+            ? "입사 직장 총급여 (비과세 제외)"
+            : "현 직장 총급여 (비과세 제외)";
+      }
+      if (currMonthsLabel) {
+        currMonthsLabel.textContent =
+          t === "leaver" ? "퇴사 전 근무 개월" : t === "joiner" ? "입사 후 근무 개월" : "현 직장 근무 개월";
+      }
+      if (currPrepaidLabel) {
+        currPrepaidLabel.textContent =
+          t === "leaver"
+            ? "퇴사 시 결정세액 (비워두면 퇴사 기본정산 추정)"
+            : "현 직장 기납부세액 (비워두면 간이세액표 자동 추정)";
+      }
+
+      const res = compute();
+      const isRefund = res.refundAmount >= 0;
+      const modeLabel =
+        t === "leaver"
+          ? isRefund
+            ? "5월 종합소득세 예상 추가 환급액"
+            : "5월 종합소득세 예상 추가 납부액"
+          : t === "switcher"
+          ? isRefund
+            ? "전·현 직장 합산 예상 환급액"
+            : "전·현 직장 합산 예상 추가 납부액"
+          : isRefund
+          ? "중도입사 예상 연말정산 환급액"
+          : "중도입사 예상 추가 납부액";
+
+      setText("res-my-label", modeLabel);
+      setText("res-my-main", (isRefund ? "+" : "-") + Calc.formatWon(Math.abs(res.refundAmount)));
+      setText(
+        "res-my-sub",
+        "합산 총급여 " + Calc.formatWon(res.totalGross) + " · 최종 결정세액 " + Calc.formatWon(res.determinedTotalTax)
+      );
+      setText("res-my-gross", Calc.formatWon(res.totalGross));
+      setText("res-my-earned", Calc.formatWon(res.earnedIncome));
+      setText("res-my-card", negWon(res.cardDeduction));
+      setText("res-my-base", Calc.formatWon(res.taxBase) + " (" + Math.round(res.marginalRate * 100) + "% 구간)");
+      setText("res-my-credit", negWon(res.totalTaxCredit));
+      setText("res-my-det", Calc.formatWon(res.determinedTotalTax));
+      setText("res-my-prepaid", Calc.formatWon(res.prepaidTax));
+
+      const extraRow = $("res-my-extra-row");
+      const extraKey = $("res-my-extra-key");
+      const extraVal = $("res-my-extra-val");
+      if (extraRow && extraKey && extraVal) {
+        if (t === "leaver") {
+          extraRow.hidden = false;
+          extraKey.textContent = "매달 원천징수 추정 대비 누적 환급";
+          extraVal.textContent =
+            (res.fullRefundVsMonthly >= 0 ? "+" : "-") + Calc.formatWon(Math.abs(res.fullRefundVsMonthly));
+        } else if (t === "switcher") {
+          extraRow.hidden = false;
+          extraKey.textContent = "전 직장 합산으로 늘어난 세액";
+          extraVal.textContent = Calc.formatWon(res.mergeExtraTax);
+        } else {
+          extraRow.hidden = true;
+        }
+      }
+
+      let note = "";
+      if (t === "leaver") {
+        note =
+          "퇴사할 때 회사는 기본공제만 넣고 정산합니다. 근무 기간에 쓴 카드·의료비·월세와 연간 연금저축을 다음 해 5월 종합소득세 신고에 넣으면 위 예상치만큼 더 돌려받을 수 있습니다.";
+      } else if (t === "joiner") {
+        note =
+          "입사 전 무직 기간에 쓴 카드·의료비·교육비·월세는 공제 대상이 아닙니다. 근로 제공 기간에 쓴 금액만 입력하세요(연금저축·기부금은 연간 전액 가능).";
+      } else {
+        note =
+          "전 직장 퇴사 때 기본공제로 미리 돌려받은 세금이 있어, 전·현 직장 급여를 합치면 세율 구간이 올라 추가 납부가 나오는 경우가 흔합니다. 전 직장 원천징수영수증을 현 직장에 꼭 제출하세요.";
+      }
+      setNote("res-my-note", note);
+    }
+
+    restoreParams(fields);
+    bindInputs(fields.map((f) => f.id), update);
+    bindPresets("#my-curr-presets", "my-curr-gross", update);
+    const modeBtns = document.querySelectorAll("#my-mode-tabs .chip-btn[data-mode]");
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", function () {
+        const sel = $("my-type");
+        if (!sel) return;
+        sel.value = btn.getAttribute("data-mode");
+        modeBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        update();
+      });
+    });
+    const syncTabs = () => {
+      const cur = val("my-type", "leaver");
+      modeBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-mode") === cur));
+    };
+    const typeSel = $("my-type");
+    if (typeSel) typeSel.addEventListener("change", syncTabs);
+    syncTabs();
+
+    bindShareActions("my", {
+      title: "세금계산기 · 중도퇴사·중도입사·이직 연말정산 예상",
+      filename: "세금계산기-중도퇴사-연말정산.png",
+      fields,
+      getSummary: () => {
+        const res = compute();
+        const tag =
+          res.refundAmount >= 0
+            ? "환급 +" + Calc.formatWon(res.refundAmount)
+            : "추가납부 -" + Calc.formatWon(Math.abs(res.refundAmount));
+        return `[세금계산기 중도퇴사·입사] 총급여 ${Calc.formatWon(res.totalGross)} → 예상 ${tag} (결정세액 ${Calc.formatWon(res.determinedTotalTax)})`;
+      }
+    });
+    update();
+  }
+
+  // 22. 맞벌이 부부 항목별 몰아주기 비교 계산기
+  function initCoupleAllocation() {
+    if (!$("ca-husband")) return;
+    const fields = [
+      { param: "h", id: "ca-husband" },
+      { param: "w", id: "ca-wife" },
+      { param: "children", id: "ca-children" },
+      { param: "otherDeps", id: "ca-other-deps" },
+      { param: "med", id: "ca-medical" },
+      { param: "edu", id: "ca-education" },
+      { param: "credit", id: "ca-credit" },
+      { param: "debit", id: "ca-debit" },
+      { param: "hOwn", id: "ca-h-own" },
+      { param: "wOwn", id: "ca-w-own" }
+    ];
+
+    function compute() {
+      return Calc.calcCoupleAllocation({
+        husbandGross: num("ca-husband") * 10000,
+        wifeGross: num("ca-wife") * 10000,
+        children: num("ca-children"),
+        otherDeps: num("ca-other-deps"),
+        sharedMedical: num("ca-medical") * 10000,
+        sharedEducation: num("ca-education") * 10000,
+        sharedCreditCard: num("ca-credit") * 10000,
+        sharedDebitCard: num("ca-debit") * 10000,
+        husbandOwnCredit: num("ca-h-own") * 10000,
+        wifeOwnCredit: num("ca-w-own") * 10000
+      });
+    }
+
+    function winnerText(w, hSave, wSave) {
+      if (w === "NONE") return "입력 없음";
+      if (w === "TIE") return "차이 없음 (동일)";
+      const diff = Math.abs(hSave - wSave);
+      return (w === "H" ? "남편 유리" : "아내 유리") + (diff > 0 ? " (+" + Calc.formatWon(diff) + ")" : "");
+    }
+
+    function update() {
+      const res = compute();
+      const b = res.best;
+      setText("res-ca-main", Calc.formatWon(b.totalTax));
+      setText(
+        "res-ca-sub",
+        res.maxSavings > 0
+          ? "최악 조합 대비 연 " + Calc.formatWon(res.maxSavings) + " 절세 (예상치)"
+          : "부부 합산 결정세액 예상치 (지방소득세 포함)"
+      );
+      setText(
+        "res-ca-deps",
+        "남편 " + (b.hChild + b.hOther) + "명 · 아내 " + (b.wChild + b.wOther) + "명"
+      );
+      setText("res-ca-card", winnerText(res.items.card.winner, res.items.card.hSave, res.items.card.wSave));
+      setText("res-ca-med", winnerText(res.items.medical.winner, res.items.medical.hSave, res.items.medical.wSave));
+      setText(
+        "res-ca-edu",
+        res.items.education.enabled
+          ? (b.eduTo === "H" ? "남편 귀속" : "아내 귀속") + (res.items.education.boundToDependent ? " (기본공제자)" : "")
+          : "입력 없음"
+      );
+      setText("res-ca-each", "남편 " + Calc.formatWon(b.husbandTax) + " + 아내 " + Calc.formatWon(b.wifeTax));
+      setText("res-ca-all-h", Calc.formatWon(res.allHusband.totalTax));
+      setText("res-ca-all-w", Calc.formatWon(res.allWife.totalTax));
+      setText("res-ca-savings", Calc.formatWon(res.maxSavings));
+
+      // 항목별 비교표 실시간 갱신
+      setText("ca-tbl-card-th-h", Calc.formatWon(res.thresholds.hCardThreshold));
+      setText("ca-tbl-card-th-w", Calc.formatWon(res.thresholds.wCardThreshold));
+      setText("ca-tbl-card-save-h", Calc.formatWon(res.items.card.hSave));
+      setText("ca-tbl-card-save-w", Calc.formatWon(res.items.card.wSave));
+      setText("ca-tbl-med-th-h", Calc.formatWon(res.thresholds.hMedThreshold));
+      setText("ca-tbl-med-th-w", Calc.formatWon(res.thresholds.wMedThreshold));
+      setText("ca-tbl-med-save-h", Calc.formatWon(res.items.medical.hSave));
+      setText("ca-tbl-med-save-w", Calc.formatWon(res.items.medical.wSave));
+      setText("ca-tbl-edu-save-h", Calc.formatWon(res.items.education.hSave));
+      setText("ca-tbl-edu-save-w", Calc.formatWon(res.items.education.wSave));
+      setText("ca-tbl-rate-h", Math.round(res.hBaseRate * 100) + "% 구간");
+      setText("ca-tbl-rate-w", Math.round(res.wBaseRate * 100) + "% 구간");
+
+      setNote(
+        "res-ca-note",
+        "신용·체크카드는 이미 결제한 금액을 부부끼리 합산하거나 넘길 수 없습니다. 생활비 카드 결과는 앞으로 결제할 카드 명의자를 고를 때 참고하세요."
+      );
+    }
+
+    restoreParams(fields);
+    bindInputs(fields.map((f) => f.id), update);
+    bindShareActions("ca", {
+      title: "세금계산기 · 맞벌이 항목별 몰아주기 비교",
+      filename: "세금계산기-맞벌이-몰아주기.png",
+      fields,
+      getSummary: () => {
+        const res = compute();
+        return `[세금계산기 맞벌이 몰아주기] 남편 ${val("ca-husband")}만 · 아내 ${val("ca-wife")}만 → 최적 합산세액 ${Calc.formatWon(res.best.totalTax)} (최대 ${Calc.formatWon(res.maxSavings)} 절세)`;
+      }
+    });
+    update();
+  }
+
+  // 23. 퇴직소득세 · 세후 퇴직금 계산기
+  function initRetirementTax() {
+    if (!$("rt-gross")) return;
+    const fields = [
+      { param: "gross", id: "rt-gross" },
+      { param: "years", id: "rt-years" },
+      { param: "months", id: "rt-months" },
+      { param: "payout", id: "rt-payout" }
+    ];
+
+    function compute() {
+      return Calc.calcRetirementTax({
+        gross: num("rt-gross") * 10000,
+        serviceYears: num("rt-years", 5),
+        serviceMonths: num("rt-months", 0),
+        payoutType: val("rt-payout", "lumpSum")
+      });
+    }
+
+    function update() {
+      const res = compute();
+      const labelMap = {
+        lumpSum: "예상 세후 퇴직금 (일시금 수령)",
+        irp10: "예상 세후 퇴직금 (IRP 연금 10년 이하 · 30% 감면)",
+        irp11: "예상 세후 퇴직금 (IRP 연금 11~20년차 · 40% 감면)",
+        irp21: "예상 세후 퇴직금 (IRP 연금 21년차+ · 50% 감면)"
+      };
+      setText("res-rt-label", labelMap[res.payoutType] || labelMap.lumpSum);
+      setText("res-rt-main", Calc.formatWon(res.selectedNet));
+      setText(
+        "res-rt-sub",
+        "퇴직소득세 등 " +
+          Calc.formatWon(res.selectedTax) +
+          " · 실효세율 " +
+          Calc.formatPercent(res.gross > 0 ? res.selectedTax / res.gross : 0, 2) +
+          (res.selectedSavings > 0 ? " (일시금 대비 " + Calc.formatWon(res.selectedSavings) + " 절세)" : "")
+      );
+      setText("res-rt-years", res.wholeYears + "년 (1년 미만 올림)");
+      setText("res-rt-sded", negWon(res.serviceDeduction));
+      setText("res-rt-conv", Calc.formatWon(res.convertedIncome));
+      setText("res-rt-cded", negWon(res.convertedDeduction));
+      setText("res-rt-base", Calc.formatWon(res.convertedTaxBase) + " (" + Math.round(res.convertedMarginalRate * 100) + "%)");
+      setText("res-rt-nat", Calc.formatWon(res.retirementIncomeTax));
+      setText("res-rt-loc", Calc.formatWon(res.localIncomeTax));
+      setText("res-rt-totaltax", negWon(res.totalTax));
+      setText("res-rt-net", Calc.formatWon(res.netLumpSum));
+      setText("res-rt-irp10", Calc.formatWon(res.irp10.net) + " (세금 " + Calc.formatWon(res.irp10.totalTax) + ")");
+      setText("res-rt-irp21", Calc.formatWon(res.irp21.net) + " (세금 " + Calc.formatWon(res.irp21.totalTax) + ")");
+
+      setNote(
+        "res-rt-note",
+        res.irpRequired
+          ? "퇴직금이 300만 원을 넘고 만 55세 미만이면 세전 금액이 IRP 계좌로 먼저 입금됩니다. 바로 해지해 일시금으로 찾으면 위 일시금 세금이 빠지고, 55세 이후 연금으로 나누어 받으면 세금이 30~50% 줄어듭니다."
+          : "퇴직금이 300만 원 이하이면 IRP 의무 이전 예외 대상이라 일반 계좌로 일시금 수령이 가능합니다."
+      );
+    }
+
+    restoreParams(fields);
+    bindInputs(fields.map((f) => f.id), update);
+    bindPresets("#rt-presets", "rt-gross", update);
+    bindShareActions("rt", {
+      title: "세금계산기 · 퇴직소득세 · 세후 퇴직금 계산 결과",
+      filename: "세금계산기-세후퇴직금.png",
+      fields,
+      getSummary: () => {
+        const res = compute();
+        return `[세금계산기 세후 퇴직금] 세전 ${val("rt-gross")}만 원 (${res.wholeYears}년) → 세금 ${Calc.formatWon(res.selectedTax)} / 세후 ${Calc.formatWon(res.selectedNet)}`;
+      }
+    });
+    update();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initYearEndTax();
     initCoupleTax();
@@ -711,5 +1054,8 @@
     initOtherIncome();
     initHoldingTax();
     initEitc();
+    initMidYearTax();
+    initCoupleAllocation();
+    initRetirementTax();
   });
 })();
