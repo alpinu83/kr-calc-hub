@@ -224,13 +224,28 @@ function verify() {
     "year-end-tax/card-deduction", "year-end-tax/pension-irp", "year-end-tax/monthly-rent", "year-end-tax/child-credit",
     "year-end-tax/medical-deduction", "year-end-tax/education-deduction"
   ];
+  const coreHubs20 = basisPages.slice(0, 20);
   for (const p of basisPages) {
     const html = fs.readFileSync(path.join(DIST, p, "index.html"), "utf8");
     assert(html.includes(`data-hub-basis="/${p}/"`), `Missing calc-basis section on /${p}/`);
+    assert(html.includes("basis-table"), `Missing example result table on /${p}/`);
     assert(html.includes("https://www.law.go.kr/"), `Missing statute link on /${p}/`);
     assert(html.includes("data-basis-dates"), `Missing checked-date line on /${p}/`);
+    assert(html.replace(/&nbsp;|\u00a0/g, " ").includes("적용 연도 2026년 기준"), `Missing 적용 연도 on /${p}/`);
+    assert(html.replace(/&nbsp;|\u00a0/g, " ").includes("입력값은 서버로 보내지"), `Missing privacy notice on /${p}/`);
     assert(!/NaN|undefined/.test(html.split('data-hub-basis=')[1].split("</section>")[0]), `Broken value in calc-basis on /${p}/`);
+    if (coreHubs20.includes(p)) {
+      const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+      const faqLd = ld.find((n) => n["@type"] === "FAQPage");
+      assert(faqLd && faqLd.mainEntity && faqLd.mainEntity.length >= 3 && faqLd.mainEntity.length <= 5, `Core hub /${p}/ must have 3-5 FAQs in FAQPage JSON-LD, got ${faqLd && faqLd.mainEntity && faqLd.mainEntity.length}`);
+    }
   }
+  // 서치콘솔 노출 상위 페이지 제목 개선 검증
+  assert(fs.readFileSync(path.join(DIST, "car-tax/2500cc/index.html"), "utf8").includes("<title>2500cc 자동차세 2026년 얼마? 연납 할인 포함 계산</title>"), "/car-tax/2500cc/ title mismatch");
+  assert(fs.readFileSync(path.join(DIST, "salary/9000-manwon/index.html"), "utf8").includes("<title>연봉 9000(9천) 실수령액 2026년"), "/salary/9000-manwon/ title mismatch");
+  assert(fs.readFileSync(path.join(DIST, "salary/4200-manwon/index.html"), "utf8").includes("<title>연봉 4200 실수령액 2026년"), "/salary/4200-manwon/ title mismatch");
+  assert(fs.readFileSync(path.join(DIST, "eitc/index.html"), "utf8").includes("<title>근로장려금 계산기 2026"), "/eitc/ title mismatch");
+  assert(fs.readFileSync(path.join(DIST, "gift-tax/spouse-15-eok/index.html"), "utf8").includes("<title>15억 증여세 2026년 얼마?"), "/gift-tax/spouse-15-eok/ title mismatch");
   const privacyHtml = fs.readFileSync(path.join(DIST, "privacy/index.html"), "utf8");
   assert(!privacyHtml.includes("향후 아래와 같은 제3자 도구를 사용할 수 있습니다"), "Privacy policy must describe AdSense in present tense");
 

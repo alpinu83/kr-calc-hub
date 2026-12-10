@@ -1106,6 +1106,14 @@ module.exports = function buildExtendedPages(ctx) {
       {
         q: "프리랜서 3.3%를 떼고 받았는데 5월에 환급받나요, 더 내나요?",
         a: "결정세액이 1년간 미리 낸 3.3%(기납부세액)보다 적으면 환급, 많으면 차액을 추가 납부합니다. 연 수입이 3,000만~4,000만 원 이하이고 단순경비율 대상이면 환급되는 경우가 많습니다."
+      },
+      {
+        q: "단순경비율은 누구나 적용할 수 있나요?",
+        a: "아니요. 업종별 직전 연도 수입금액 기준(예: 인적용역 프리랜서는 직전 연도 3,600만 원 미만이고 당해 연도 7,500만 원 미만)을 충족해야 합니다. 기준을 넘으면 기준경비율이나 장부 기장으로 신고해야 합니다."
+      },
+      {
+        q: "노란우산공제는 종합소득세에서 얼마까지 공제되나요?",
+        a: "2026년 기준 사업소득금액 4,000만 원 이하는 연 600만 원, 4,000만~6,000만 원 이하는 500만 원, 6,000만~1억 원 이하는 400만 원, 1억 원 초과는 200만 원까지 소득공제됩니다."
       }
     ];
 
@@ -1344,6 +1352,14 @@ module.exports = function buildExtendedPages(ctx) {
       {
         q: "상속세 신고 기한은 언제까지인가요?",
         a: "상속개시일(사망일)이 속하는 달의 말일부터 6개월 이내에 홈택스나 세무서에 신고·납부하면 산출세액의 3%를 신고세액공제로 차감받습니다."
+      },
+      {
+        q: "배우자 혼자 상속받으면 일괄공제 5억 원도 같이 받나요?",
+        a: "아니요. 상속세 및 증여세법 제21조에 따라 배우자 단독상속 시에는 일괄공제 5억 원을 적용할 수 없고, 기초공제 2억 원과 배우자 상속공제(최소 5억~최대 30억 원)를 합산해 적용합니다."
+      },
+      {
+        q: "돌아가시기 전 사전증여한 재산도 상속세에 합산되나요?",
+        a: "네, 상속인에게 사망 전 10년 이내(상속인 외의 자에게는 5년 이내)에 증여한 재산은 상속세 과세가액에 합산됩니다. 이미 낸 증여세는 기납부세액으로 차감되지만, 과세가액 5억 원 초과 시 공제 종합한도가 줄어들 수 있습니다."
       }
     ];
 
@@ -1552,6 +1568,14 @@ module.exports = function buildExtendedPages(ctx) {
       {
         q: "부동산 양도세 신고 기한은 언제인가요?",
         a: "잔금청산일(또는 등기접수일 중 빠른 날)이 속하는 달의 말일부터 2개월 이내에 홈택스에서 예정신고·납부해야 합니다."
+      },
+      {
+        q: "양도소득세 필요경비로 인정되는 항목은 무엇인가요?",
+        a: "집을 살 때 낸 취득세·법무사 수수료·중개보수와 발코니 확장·샷시 교체·보일러 교체 등 자본적 지출 비용이 인정됩니다. 단순 도배·장판·싱크대 교체 같은 수익적 지출은 제외되며, 세금계산서·현금영수증·카드전표 등 적격증빙이 있어야 합니다."
+      },
+      {
+        q: "보유 기간이 2년 미만이면 양도세율이 어떻게 되나요?",
+        a: "주택을 취득 후 1년 미만 보유하고 팔면 70%, 1년 이상 2년 미만 보유하고 팔면 60%의 단일세율(지방소득세 별도)이 적용됩니다. 조정대상지역 다주택 중과와 겹칠 때는 소득세법 제104조 제5항에 따라 더 큰 세액이 부과됩니다."
       }
     ];
 
@@ -1748,6 +1772,14 @@ module.exports = function buildExtendedPages(ctx) {
       {
         q: "간이과세자는 부가가치세를 어떻게 계산하나요?",
         a: "간이과세자는 부가세 포함 매출액(공급대가)에 업종별 부가가치율(15~40%)과 10%를 곱해 매출세액을 구하며, 연간 공급대가가 4,800만 원 미만이면 납부의무가 면제됩니다."
+      },
+      {
+        q: "일반과세자와 간이과세자의 부가가치세 신고 시기는 언제인가요?",
+        a: "개인 일반과세자는 1년에 두 번(1월 1~25일에 직전 하반기분, 7월 1~25일에 상반기분) 확정신고를 합니다. 간이과세자는 1년에 한 번, 다음 해 1월 1~25일에 전년도 전체 매출·매입을 신고합니다."
+      },
+      {
+        q: "신용카드 매출전표 발행세액공제는 환급도 되나요?",
+        a: "아니요. 부가가치세법 제46조에 따라 신용카드·현금영수증 발행세액공제(발행액의 1.3%, 연 1,000만 원 한도)는 납부할 부가가치세액을 한도로만 공제되며, 공제액이 납부세액을 넘더라도 환급되지 않습니다."
       }
     ];
     const related = renderRelatedCalcs([
@@ -1918,6 +1950,14 @@ module.exports = function buildExtendedPages(ctx) {
       {
         q: "연 2,000만 원을 넘으면 전체 금액에 높은 세율이 붙나요?",
         a: "아닙니다. 2,000만 원까지는 15.4% 분리과세를 유지하고, 2,000만 원을 초과한 금액만 다른 종합소득(근로·사업소득 등)과 합산해 누진세율(6~45%)을 적용합니다."
+      },
+      {
+        q: "국내 주식 배당과 해외 주식 배당은 세금 계산이 다른가요?",
+        a: "네, 국내 법인 배당은 법인세가 이미 부과된 점을 고려해 2,000만 원 초과분에 10%를 가산(그로스업)한 뒤 같은 금액만큼 배당세액공제를 적용합니다. 반면 해외 주식 배당과 이자소득은 그로스업과 배당세액공제가 적용되지 않습니다."
+      },
+      {
+        q: "금융소득이 2,000만 원을 넘으면 건강보험료도 오르나요?",
+        a: "직장가입자 피부양자는 연간 합산소득이 2,000만 원을 초과하면 피부양자 자격을 잃고 지역가입자로 전환됩니다. 직장가입자 본인도 보수 외 종합소득이 연 2,000만 원을 넘으면 초과분에 대해 소득월액보험료가 추가 부과됩니다."
       }
     ];
     const related = renderRelatedCalcs([
@@ -1929,8 +1969,9 @@ module.exports = function buildExtendedPages(ctx) {
       "/financial-tax/",
       renderLayout({
         routePath: "/financial-tax/",
-        title: `${DATA.year} 금융소득종합과세 계산기 (이자·배당 2,000만 원 초과 추가세액)`,
-        description: "연간 이자·배당소득이 2,000만 원을 넘을 때 분리과세(15.4%) 외에 5월 종합소득세로 추가 납부할 세액과 건강보험 피부양자 탈락 여부를 계산합니다.",
+        title: `금융소득종합과세 계산기 ${DATA.year} · 2,000만 원 초과 추가세액`,
+        description: `이자·배당 합계가 연 2,000만 원을 넘을 때 15.4% 원천징수 외에 5월 종합소득세로 더 내는 금액과 건보료 영향 여부를 ${DATA.year}년 기준으로 계산합니다.`,
+        appendSiteName: false,
         activeNav: "financial-tax",
         priority: "0.9",
         breadcrumbs: [{ label: "홈", href: "/" }, { label: "금융소득종합과세", href: "/financial-tax/" }],
@@ -2129,8 +2170,9 @@ module.exports = function buildExtendedPages(ctx) {
       "/car-tax/",
       renderLayout({
         routePath: "/car-tax/",
-        title: `${DATA.year} 자동차세 · 차량 취득세 계산기 (배기량·차령·1월 연납·전기차)`,
-        description: "배기량(cc), 차령 경감(최대 50%), 1월 연납 5% 할인(실효 4.58%), 전기차 정액 13만 원, 11인승 승합차 및 차량 취득세를 한 번에 계산합니다.",
+        title: `자동차세 계산기 ${DATA.year} · 배기량·차령·1월 연납 할인 계산`,
+        description: `배기량(cc)과 연식만 넣으면 ${DATA.year}년 연간 자동차세, 1월 연납 할인(실효 4.58%), 전기차 13만 원 정액과 차량 취득세까지 바로 계산합니다.`,
+        appendSiteName: false,
         activeNav: "car-tax",
         priority: "0.9",
         breadcrumbs: [{ label: "홈", href: "/" }, { label: "자동차세·취득세", href: "/car-tax/" }],
@@ -2377,12 +2419,34 @@ module.exports = function buildExtendedPages(ctx) {
           };
         })
       });
+      const carSeoMap = {
+        "2500cc": {
+          title: `2500cc 자동차세 ${DATA.year}년 얼마? 연납 할인 포함 계산`,
+          description: `2500cc 승용차(${c.examples}) ${DATA.year}년 자동차세는 신차 연 ${Calc.formatWon(r1.annualCarTax)}, 1월 연납 할인 적용 시 ${Calc.formatWon(r1.finalCarTax)}입니다. 차령 경감과 연납 시기별 금액을 바로 계산하세요.`,
+          appendSiteName: false
+        },
+        ev: {
+          title: `전기차 자동차세 기준 ${DATA.year}년 얼마? 연 13만 원·1월 연납 계산`,
+          description: `전기차(${c.examples})는 배기량과 무관하게 연 ${Calc.formatWon(r1.annualCarTax)}(지방교육세 포함), 1월 연납 시 ${Calc.formatWon(r1.finalCarTax)}입니다. ${DATA.year}년 전기차 취득세 140만 원 감면까지 계산합니다.`,
+          appendSiteName: false
+        },
+        "2000cc": {
+          title: `2000cc 자동차세 ${DATA.year}년 얼마? 연 ${Calc.formatWon(r1.annualCarTax)} · 1월 연납`,
+          description: `2000cc 승용차(${c.examples}) ${DATA.year}년 신차 자동차세는 연 ${Calc.formatWon(r1.annualCarTax)}, 1월 연납 시 ${Calc.formatWon(r1.finalCarTax)}입니다. 차령별 경감과 연납 할인을 계산합니다.`,
+          appendSiteName: false
+        }
+      };
+      const carSeo = carSeoMap[c.slug];
+
       writePage(
         `/car-tax/${c.slug}/`,
         renderLayout({
           routePath: `/car-tax/${c.slug}/`,
-          title: `${c.label} 자동차세 · 1월 연납 (연 ${Calc.formatWon(r1.annualCarTax)})`,
-          description: `${c.label}(${c.examples}) 신차 기준 연간 자동차세는 ${Calc.formatWon(r1.annualCarTax)}, 1월 연납 시 ${Calc.formatWon(r1.finalCarTax)}입니다.`,
+          title: carSeo ? carSeo.title : `${c.label} 자동차세 · 1월 연납 (연 ${Calc.formatWon(r1.annualCarTax)})`,
+          description: carSeo
+            ? carSeo.description
+            : `${c.label}(${c.examples}) 신차 기준 연간 자동차세는 ${Calc.formatWon(r1.annualCarTax)}, 1월 연납 시 ${Calc.formatWon(r1.finalCarTax)}입니다.`,
+          appendSiteName: carSeo ? carSeo.appendSiteName : true,
           activeNav: "car-tax",
           priority: "0.75",
           breadcrumbs: [
@@ -2485,6 +2549,14 @@ module.exports = function buildExtendedPages(ctx) {
       {
         q: "기타소득이 얼마 이하이면 세금을 안 내나요?",
         a: "건별 기타소득금액(필요경비 차감 후)이 5만 원 이하이면 과세최저한으로 세금이 0원입니다. 필요경비 60% 기준 지급액 12만 5,000원 이하가 비과세입니다."
+      },
+      {
+        q: "기타소득이 있으면 5월에 종합소득세 신고를 꼭 해야 하나요?",
+        a: "1년간 기타소득금액(필요경비를 뺀 금액) 합계가 300만 원 이하이면 8.8% 원천징수로 끝내는 분리과세와 5월 종합소득세 합산 중 유리한 쪽을 선택할 수 있습니다. 300만 원을 초과하면 반드시 5월에 합산 신고해야 합니다."
+      },
+      {
+        q: "프리랜서 3.3%와 기타소득 8.8%는 어떤 기준으로 구분되나요?",
+        a: "독립된 자격으로 같은 일을 계속·반복해서 받는 소득은 사업소득(3.3%), 직장인이나 학생 등이 일시적·우발적으로 강연·원고·자문을 하고 받는 소득은 기타소득(8.8%)으로 원천징수합니다."
       }
     ];
     const related = renderRelatedCalcs([
@@ -2655,6 +2727,14 @@ module.exports = function buildExtendedPages(ctx) {
       {
         q: "재산세와 종부세는 언제 납부하나요?",
         a: "매년 6월 1일 소유자를 기준으로 재산세는 7월과 9월에 절반씩 나누어 내고, 종합부동산세는 12월 1일~15일에 납부합니다."
+      },
+      {
+        q: "1세대 1주택 종부세 고령자·장기보유 공제는 최대 몇 %인가요?",
+        a: "만 60세 이상(20~40%) 고령자 공제와 5년 이상 보유(20~50%) 장기보유 공제를 합산해 최대 80%까지 종부세 산출세액에서 깎아 줍니다. 단, 1세대 1주택 단독명의(또는 특례 신청 부부 공동명의)에만 적용됩니다."
+      },
+      {
+        q: "부부 공동명의와 단독명의 중 종부세는 어느 쪽이 유리한가요?",
+        a: "부부 공동명의는 각자 9억 원씩 총 18억 원까지 공제받을 수 있어 고령자·장기보유 공제가 적은 젊은 부부에게 유리한 경우가 많습니다. 반대로 나이가 60세 이상이고 오래 보유했다면 단독명의(또는 공동명의 1주택 특례 선택)의 최대 80% 세액공제가 더 유리할 수 있습니다."
       }
     ];
 
@@ -2730,12 +2810,28 @@ module.exports = function buildExtendedPages(ctx) {
           { current: false, cells: ["일반 2주택 (공제 9억)", Calc.formatWon(rMulti.totalPropertyTax), Calc.formatWon(rMulti.totalJongbuTax), Calc.formatWon(rMulti.totalHoldingTax)] }
         ]
       });
+      const holdSeoMap = {
+        20: {
+          title: `공시가격 20억 보유세 ${DATA.year}년 얼마? 연 ${Calc.formatWon(r1.totalHoldingTax)} 계산`,
+          description: `${DATA.year}년 공시가격 20억 원 1세대 1주택(5년 보유) 보유세는 연 ${Calc.formatWon(r1.totalHoldingTax)}(재산세 ${Calc.formatWon(r1.totalPropertyTax)} + 종부세 ${Calc.formatWon(r1.totalJongbuTax)})입니다. 고령자·장기보유 공제까지 계산하세요.`,
+          appendSiteName: false
+        },
+        12: {
+          title: `공시가격 12억 보유세 ${DATA.year}년 얼마? 1주택 종부세 0원 계산`,
+          description: `${DATA.year}년 공시가격 12억 원 1세대 1주택 보유세는 재산세 ${Calc.formatWon(r1.totalPropertyTax)}이며 종부세는 0원입니다. 다주택 보유세와 비교해 바로 계산하세요.`,
+          appendSiteName: false
+        }
+      };
+      const holdSeo = holdSeoMap[p];
       writePage(
         `/holding-tax/${p}-eok/`,
         renderLayout({
           routePath: `/holding-tax/${p}-eok/`,
-          title: `공시가격 ${p}억 원 보유세 (재산세·종부세 ${Calc.formatWon(r1.totalHoldingTax)})`,
-          description: `공시가격 ${p}억 원 1세대 1주택(5년 보유) 기준 예상 보유세는 연 ${Calc.formatWon(r1.totalHoldingTax)}(재산세 ${Calc.formatWon(r1.totalPropertyTax)} + 종부세 ${Calc.formatWon(r1.totalJongbuTax)})입니다.`,
+          title: holdSeo ? holdSeo.title : `공시가격 ${p}억 원 보유세 (재산세·종부세 ${Calc.formatWon(r1.totalHoldingTax)})`,
+          description: holdSeo
+            ? holdSeo.description
+            : `공시가격 ${p}억 원 1세대 1주택(5년 보유) 기준 예상 보유세는 연 ${Calc.formatWon(r1.totalHoldingTax)}(재산세 ${Calc.formatWon(r1.totalPropertyTax)} + 종부세 ${Calc.formatWon(r1.totalJongbuTax)})입니다.`,
+          appendSiteName: holdSeo ? holdSeo.appendSiteName : true,
           activeNav: "holding-tax",
           priority: "0.75",
           breadcrumbs: [
@@ -2854,6 +2950,14 @@ module.exports = function buildExtendedPages(ctx) {
       {
         q: "자녀장려금은 근로장려금과 중복해서 받을 수 있나요?",
         a: "네, 18세 미만 부양자녀가 있고 부부합산 소득이 7,000만 원 미만·재산 2억 4,000만 원 미만이면 근로장려금과 별도로 자녀 1인당 50만~100만 원을 함께 받을 수 있습니다(단, 연말정산 자녀세액공제와 중복 불가)."
+      },
+      {
+        q: "근로장려금 재산 요건에 전세보증금과 대출(부채)도 포함되나요?",
+        a: "6월 1일 기준 가구원 전체의 주택·토지·전세금·금융재산·자동차 등을 합산해 2억 4,000만 원 미만이어야 하며, 주택담보대출이나 신용대출 같은 부채는 빼지 않습니다. 합계가 1억 7,000만 원 이상이면 산정액의 50%만 지급됩니다."
+      },
+      {
+        q: "근로장려금 정기 신청과 반기 신청은 언제 하나요?",
+        a: "정기 신청은 매년 5월 1일~31일(지급은 8~9월경)이며, 근로소득만 있는 가구는 9월(상반기분)과 다음 해 3월(하반기분)에 반기 신청을 선택해 나누어 받을 수 있습니다."
       }
     ];
     const related = renderRelatedCalcs([
@@ -2866,8 +2970,9 @@ module.exports = function buildExtendedPages(ctx) {
       "/eitc/",
       renderLayout({
         routePath: "/eitc/",
-        title: `${DATA.year} 근로장려금 · 자녀장려금 계산기 (맞벌이 4,400만 원 기준)`,
-        description: "가구 유형(단독·홑벌이·맞벌이), 연간 총소득, 자녀 수, 재산 합계로 2026년 근로장려금과 자녀장려금 자격 및 예상 수령액을 계산합니다.",
+        title: `근로장려금 계산기 ${DATA.year} · 자격·금액 얼마? 최대 330만 원`,
+        description: `가구 유형과 연 소득·재산만 넣으면 ${DATA.year}년 근로장려금(단독 165만·홑벌이 285만·맞벌이 330만)과 자녀장려금 수령 가능 금액을 바로 계산합니다.`,
+        appendSiteName: false,
         activeNav: "eitc",
         priority: "0.9",
         breadcrumbs: [{ label: "홈", href: "/" }, { label: "근로·자녀장려금", href: "/eitc/" }],
