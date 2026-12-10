@@ -69,6 +69,9 @@ function verify() {
     "year-end-tax/child-credit/index.html",
     "year-end-tax/medical-deduction/index.html",
     "year-end-tax/education-deduction/index.html",
+    "year-end-tax/mid-year/index.html",
+    "year-end-tax/couple-deduction/index.html",
+    "severance/retirement-tax/index.html",
     "salary/2026-vs-2025/index.html",
     "salary/compare-5000-manwon/index.html",
     "couple-tax/index.html",
@@ -222,7 +225,8 @@ function verify() {
     "year-end-tax", "couple-tax", "business-tax", "inheritance-tax", "transfer-tax", "vat", "financial-tax", "car-tax",
     "other-income", "holding-tax", "eitc",
     "year-end-tax/card-deduction", "year-end-tax/pension-irp", "year-end-tax/monthly-rent", "year-end-tax/child-credit",
-    "year-end-tax/medical-deduction", "year-end-tax/education-deduction"
+    "year-end-tax/medical-deduction", "year-end-tax/education-deduction",
+    "year-end-tax/mid-year", "year-end-tax/couple-deduction", "severance/retirement-tax"
   ];
   for (const p of basisPages) {
     const html = fs.readFileSync(path.join(DIST, p, "index.html"), "utf8");
@@ -239,6 +243,19 @@ function verify() {
   assert(yeIndexHtml.includes("/year-end-tax/education-deduction/"), "Missing education-deduction internal link on /year-end-tax/");
   const rentHtml = fs.readFileSync(path.join(DIST, "year-end-tax/monthly-rent/index.html"), "utf8");
   assert(rentHtml.includes("주말부부") && rentHtml.includes("1,400만"), "Missing weekend-couple and 2027 1,400만 reference note on /year-end-tax/monthly-rent/");
+
+  // 신설 연말정산·퇴직소득세 계산기 3종 검증 (사이트맵·FAQ·표·예상치·광고 슬롯 미추가)
+  for (const route of ["year-end-tax/mid-year/", "year-end-tax/couple-deduction/", "severance/retirement-tax/"]) {
+    const html = fs.readFileSync(path.join(DIST, route, "index.html"), "utf8");
+    assert(!html.includes('content="noindex'), `/${route} must be indexable`);
+    assert(sitemap.includes(`<loc>${BASE_URL}/${route}</loc>`), `Sitemap missing /${route}`);
+    assert(!html.includes('<div class="ad-unit">'), `New calculator /${route} must not add ad slots`);
+    assert(html.includes("예상치"), `/${route} must include 예상치 notice`);
+    assert(html.includes('<table class="compare-table'), `/${route} must include comparison/rule table`);
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const faqLd = ld.find((n) => n["@type"] === "FAQPage");
+    assert(faqLd && faqLd.mainEntity && faqLd.mainEntity.length >= 3 && faqLd.mainEntity.length <= 5, `/${route} must have 3-5 FAQs`);
+  }
 
   // 모바일 상단 메뉴 간소화 · 전체 드로어 · 홈 검색/분야 탭 검증
   assert(homeHtml.includes('id="menu-toggle-btn"') && homeHtml.includes('id="site-drawer"'), "Home missing full-menu drawer controls");
