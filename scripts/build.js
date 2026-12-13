@@ -350,6 +350,7 @@ const INDEXED_SUBPAGES = new Set([
   "/salary/4000-manwon/",
   "/salary/5000-manwon/",
   "/salary/10000-manwon/",
+  "/pension/2027-contribution/",
   "/weekly-holiday/2027-minimum-wage/",
   "/year-end-tax/checklist/",
   "/year-end-tax/card-deduction/",
@@ -1035,6 +1036,7 @@ function buildSalaryPages() {
         ${renderAffiliateCard("salary")}
         ${renderOfficialLinks("salary")}
         ${renderRelatedCalcs([
+          { title: "2027 국민연금 보험료 계산기", desc: "요율 9.5%→10%(본인 4.75%→5%) 인상 시 내 월급 차액 비교", href: "/pension/2027-contribution/" },
           { title: "2026 연말정산 환급금 계산기", desc: "카드·연금저축·월세·교육비 공제로 13월의 월급 계산", href: "/year-end-tax/" },
           { title: "신용카드 공제한도 계산기", desc: "총급여 25% 문턱과 2026 자녀 추가한도 확인", href: "/year-end-tax/card-deduction/" },
           { title: "맞벌이 연말정산 절세 계산기", desc: "부부 부양가족·의료비 최적 몰아주기 탐색", href: "/couple-tax/" }
@@ -1129,6 +1131,10 @@ function buildSalaryPages() {
         ${allTierCompareTable}
         ${rateSummaryTable}
         ${compareMatrixLinks("hub")}
+        ${renderRelatedCalcs([
+          { title: "2027 국민연금 보험료 계산기", desc: "사업장·지역가입자 2026 9.5% vs 2027 10% 월 부담·차액 계산", href: "/pension/2027-contribution/" },
+          { title: "2027 최저임금 10,700원 비교", desc: "시급 10,700원 기준 주휴수당·월급 인상액 계산", href: "/weekly-holiday/2027-minimum-wage/" }
+        ])}
         ${renderTaxTipsSection("salary")}
         ${renderOfficialLinks("salary")}
         ${renderFaqSection(compareFaqs)}
@@ -3200,6 +3206,7 @@ function buildHomePage() {
             <a class="matrix-pill" href="/severance/retirement-tax/">퇴직소득세·세후 퇴직금 계산기</a>
             <a class="matrix-pill" href="/couple-tax/">맞벌이 부부 최적 몰아주기</a>
             <a class="matrix-pill" href="/salary/2026-vs-2025/">2026 vs 2025·2027 실수령액 비교</a>
+            <a class="matrix-pill" href="/pension/2027-contribution/">2027 국민연금 보험료 계산기</a>
             <a class="matrix-pill" href="/salary/5000-manwon/">연봉 5,000만 원 실수령액</a>
             <a class="matrix-pill" href="/salary/10000-manwon/">연봉 1억 원 실수령액</a>
             <a class="matrix-pill" href="/car-tax/january-prepay/">자동차세 1월 연납 할인 총정리</a>
@@ -3771,6 +3778,7 @@ Sitemap: ${BASE_URL}/sitemap.xml
 - [2026 금융소득종합과세 계산기](${BASE_URL}/financial-tax/): 이자·배당 2,000만 초과 비교과세, 국내 배당 10% 그로스업·배당세액공제
 
 ## 절세 가이드 & 시즌 핵심 비교표
+- [2027 국민연금 보험료 계산기](${BASE_URL}/pension/2027-contribution/): 2026 9.5%→2027 10%(사업장 본인 4.75%→5%, 지역·임의 9.5%→10%) 월 부담·차액 및 기준소득월액 상·하한(41만~659만 원) 비교
 - [2026 vs 2025·2027 연봉 실수령액 비교표](${BASE_URL}/salary/2026-vs-2025/): 국민연금 4.5%→4.75%→5.0%, 건강보험 7.19%, 장기요양 인상에 따른 연봉별 월 실수령액 변화 비교
 - [2026 연말정산 12월 막판 절세 체크리스트](${BASE_URL}/year-end-tax/checklist/): 신용·체크카드 25% 황금비율, 연금저축·IRP 900만, 월세·자녀·의료비·교육비 공제별 실제 환급액 비교
 - [2026 연말정산 신용카드 공제 계산기](${BASE_URL}/year-end-tax/card-deduction/): 총급여 25% 문턱, 체크카드 30% 황금비율, 자녀 수별 추가 공제한도(최대 400만 원) 자동 계산

@@ -1042,6 +1042,116 @@
     update();
   }
 
+  /* 15. 2027 국민연금 보험료 계산기 (/pension/2027-contribution/) */
+  function initPension2027() {
+    if (!$("p27-income")) return;
+    const fields = [
+      { param: "type", id: "p27-type" },
+      { param: "income", id: "p27-income" }
+    ];
+
+    function fmtPlus(n) {
+      const v = Math.round(Number(n) || 0);
+      return (v >= 0 ? "+" : "-") + Calc.formatWon(Math.abs(v));
+    }
+
+    function compute() {
+      return Calc.calcPension2027({
+        memberType: val("p27-type", "workplace"),
+        monthlyIncome: Math.round(num("p27-income") * 10000)
+      });
+    }
+
+    function update() {
+      const res = compute();
+      const isWork = res.memberType === "workplace";
+      const rate26 = isWork ? "4.75%" : "9.5%";
+      const rate27 = isWork ? "5.00%" : "10.0%";
+
+      setText(
+        "res-p27-label",
+        isWork ? "2027년 월 본인 부담 국민연금 (사업장 5.00%)" : "2027년 월 본인 부담 국민연금 (지역·임의 10.0%)"
+      );
+      setText("res-p27-main", Calc.formatWon(res.y2027.employee));
+      setText(
+        "res-p27-sub",
+        "2026년 " +
+          Calc.formatWon(res.y2026.employee) +
+          " 대비 월 " +
+          fmtPlus(res.diff.employeeMonthly) +
+          " · 12개월 환산 " +
+          fmtPlus(res.diff.employeeAnnual12)
+      );
+
+      let baseLabel = Calc.formatWon(res.baseIncome);
+      if (res.capped === "max") baseLabel += " (상한 659만 원 적용)";
+      else if (res.capped === "min") baseLabel += " (하한 41만 원 적용)";
+      setText("res-p27-base", baseLabel);
+
+      setText("res-p27-emp26-th", "2026년 본인 월 부담 (" + rate26 + ")");
+      setText("res-p27-emp26", Calc.formatWon(res.y2026.employee));
+      setText("res-p27-emp27-th", "2027년 본인 월 부담 (" + rate27 + ")");
+      setText("res-p27-emp27", Calc.formatWon(res.y2027.employee));
+      setText("res-p27-emp-diff", fmtPlus(res.diff.employeeMonthly) + " (+5.26%)");
+
+      const erRow = $("res-p27-er-row");
+      if (erRow) erRow.hidden = !isWork;
+      setText(
+        "res-p27-er",
+        Calc.formatWon(res.y2026.employer) +
+          " → " +
+          Calc.formatWon(res.y2027.employer) +
+          " (" +
+          fmtPlus(res.diff.employerMonthly) +
+          ")"
+      );
+      setText(
+        "res-p27-tot",
+        Calc.formatWon(res.y2026.total) +
+          " → " +
+          Calc.formatWon(res.y2027.total) +
+          " (" +
+          fmtPlus(res.diff.totalMonthly) +
+          ")"
+      );
+      setText(
+        "res-p27-ann",
+        Calc.formatWon(res.y2026.employeeAnnual12) +
+          " → " +
+          Calc.formatWon(res.y2027.employeeAnnual12) +
+          " (" +
+          fmtPlus(res.diff.employeeAnnual12) +
+          ")"
+      );
+
+      let noteMsg =
+        "2026년 7월~2027년 6월 기준소득월액(하한 41만 원·상한 659만 원) 기준 예상치입니다. 2027년 7월 이후 상·하한은 고시 전이라 미확정이며 현재 값으로 계산했습니다.";
+      if (res.capped === "max") {
+        noteMsg =
+          "입력 월급이 상한액(659만 원)을 넘어 기준소득월액 6,590,000원으로 계산했습니다. 2027년 7월 상한이 새로 고시되면 하반기 보험료가 달라질 수 있습니다.";
+      } else if (res.capped === "min") {
+        noteMsg =
+          "입력 월급이 하한액(41만 원)보다 작아 기준소득월액 410,000원으로 계산했습니다. 2027년 7월 하한이 새로 고시되면 하반기 보험료가 달라질 수 있습니다.";
+      }
+      setNote("res-p27-note", noteMsg);
+    }
+
+    restoreParams(fields);
+    bindInputs(fields.map((f) => f.id), update);
+    bindPresets("#p27-presets", "p27-income", update);
+    bindShareActions("p27", {
+      title: "세금계산기 · 2027 국민연금 보험료 계산 결과",
+      filename: "세금계산기-2027국민연금.png",
+      fields,
+      getSummary: () => {
+        const res = compute();
+        const kind = res.memberType === "workplace" ? "사업장 본인" : "지역·임의";
+        return `[세금계산기 2027 국민연금] ${kind} 월 ${val("p27-income")}만 원 → 2026 ${Calc.formatWon(res.y2026.employee)} → 2027 ${Calc.formatWon(res.y2027.employee)} (월 ${fmtPlus(res.diff.employeeMonthly)})`;
+      }
+    });
+    update();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initYearEndTax();
     initCoupleTax();
@@ -1057,5 +1167,6 @@
     initMidYearTax();
     initCoupleAllocation();
     initRetirementTax();
+    initPension2027();
   });
 })();

@@ -432,7 +432,79 @@ function runTests() {
   // IRP 10년 이하 30% 감면: 국세 floor10(7,025,000*0.7)=4,917,500 + 지방 491,750 = 5,409,250원
   eq(rt4.selectedTax, 5409250, "퇴직금 2억·20년 IRP 10년 이하 감면 세금 5,409,250원");
 
-  console.log("All 23 calculator unit tests + statutory edge-case guards passed! (2026 verified)");
+  // 25. 2027 국민연금 보험료 계산기 손계산 대조 테스트 (국민연금법 부칙 제4조, 하한 41만·상한 659만 원)
+  // (1) 검산 예: 월 300만 원 사업장 본인 2026 142,500원 → 2027 150,000원 (월 +7,500원, 12개월 환산 +90,000원)
+  const p300w = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 3000000 });
+  eq(p300w.baseIncome, 3000000, "월 300만 기준소득월액 3,000,000원");
+  eq(p300w.y2026.employee, 142500, "월 300만 사업장 2026 본인 142,500원");
+  eq(p300w.y2026.employer, 142500, "월 300만 사업장 2026 회사 142,500원");
+  eq(p300w.y2026.total, 285000, "월 300만 사업장 2026 전체 285,000원");
+  eq(p300w.y2027.employee, 150000, "월 300만 사업장 2027 본인 150,000원");
+  eq(p300w.y2027.employer, 150000, "월 300만 사업장 2027 회사 150,000원");
+  eq(p300w.y2027.total, 300000, "월 300만 사업장 2027 전체 300,000원");
+  eq(p300w.diff.employeeMonthly, 7500, "월 300만 사업장 본인 월 차액 +7,500원");
+  eq(p300w.diff.employeeAnnual12, 90000, "월 300만 사업장 본인 12개월 환산 차액 +90,000원");
+
+  // (2) 예시 1: 월 250만 원 (사업장·지역)
+  const p250w = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 2500000 });
+  eq(p250w.y2026.employee, 118750, "월 250만 사업장 2026 본인 118,750원");
+  eq(p250w.y2027.employee, 125000, "월 250만 사업장 2027 본인 125,000원");
+  eq(p250w.diff.employeeMonthly, 6250, "월 250만 사업장 본인 월 차액 +6,250원");
+  eq(p250w.y2026.total, 237500, "월 250만 사업장 2026 전체 237,500원");
+  eq(p250w.y2027.total, 250000, "월 250만 사업장 2027 전체 250,000원");
+  const p250l = Calc.calcPension2027({ memberType: "local", monthlyIncome: 2500000 });
+  eq(p250l.y2026.employee, 237500, "월 250만 지역 2026 본인 237,500원");
+  eq(p250l.y2027.employee, 250000, "월 250만 지역 2027 본인 250,000원");
+  eq(p250l.y2027.employer, 0, "월 250만 지역 회사 부담 0원");
+  eq(p250l.diff.employeeMonthly, 12500, "월 250만 지역 월 차액 +12,500원");
+
+  // (3) 예시 2: 월 400만 원 (사업장·지역)
+  const p400w = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 4000000 });
+  eq(p400w.y2026.employee, 190000, "월 400만 사업장 2026 본인 190,000원");
+  eq(p400w.y2027.employee, 200000, "월 400만 사업장 2027 본인 200,000원");
+  eq(p400w.diff.employeeMonthly, 10000, "월 400만 사업장 본인 월 차액 +10,000원");
+  eq(p400w.diff.employeeAnnual12, 120000, "월 400만 사업장 본인 12개월 환산 +120,000원");
+  const p400l = Calc.calcPension2027({ memberType: "local", monthlyIncome: 4000000 });
+  eq(p400l.y2026.employee, 380000, "월 400만 지역 2026 본인 380,000원");
+  eq(p400l.y2027.employee, 400000, "월 400만 지역 2027 본인 400,000원");
+  eq(p400l.diff.employeeMonthly, 20000, "월 400만 지역 월 차액 +20,000원");
+
+  // (4) 예시 3: 월 637만 원 (2026.7~2027.6 상한 659만 원 이하이므로 637만 그대로 적용, 10원 미만 절사)
+  // 6,370,000 * 4.75% = 302,575 -> 302,570원; 6,370,000 * 5% = 318,500원; 차액 +15,930원
+  const p637w = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 6370000 });
+  eq(p637w.baseIncome, 6370000, "월 637만 기준소득월액 6,370,000원 (상한 659만 이하)");
+  eq(p637w.capped, "none", "월 637만은 상한 미적용");
+  eq(p637w.y2026.employee, 302570, "월 637만 사업장 2026 본인 302,570원 (10원 미만 절사)");
+  eq(p637w.y2026.total, 605140, "월 637만 사업장 2026 전체 605,140원");
+  eq(p637w.y2027.employee, 318500, "월 637만 사업장 2027 본인 318,500원");
+  eq(p637w.y2027.total, 637000, "월 637만 사업장 2027 전체 637,000원");
+  eq(p637w.diff.employeeMonthly, 15930, "월 637만 사업장 본인 월 차액 +15,930원");
+  const p637l = Calc.calcPension2027({ memberType: "local", monthlyIncome: 6370000 });
+  eq(p637l.y2026.employee, 605150, "월 637만 지역 2026 본인 605,150원");
+  eq(p637l.y2027.employee, 637000, "월 637만 지역 2027 본인 637,000원");
+  eq(p637l.diff.employeeMonthly, 31850, "월 637만 지역 월 차액 +31,850원");
+
+  // (5) 상한(659만)·하한(41만)·천 원 미만 절사·0원 가드
+  const p700w = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 7000000 });
+  eq(p700w.baseIncome, 6590000, "월 700만 상한 6,590,000원 적용");
+  eq(p700w.capped, "max", "월 700만 상한 플래그");
+  eq(p700w.y2026.employee, 313020, "상한 659만 사업장 2026 본인 313,020원");
+  eq(p700w.y2027.employee, 329500, "상한 659만 사업장 2027 본인 329,500원");
+  eq(p700w.diff.employeeMonthly, 16480, "상한 659만 사업장 본인 월 차액 +16,480원");
+
+  const p30w = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 300000 });
+  eq(p30w.baseIncome, 410000, "월 30만 하한 410,000원 적용");
+  eq(p30w.capped, "min", "월 30만 하한 플래그");
+  eq(p30w.y2026.employee, 19470, "하한 41만 사업장 2026 본인 19,470원");
+  eq(p30w.y2027.employee, 20500, "하한 41만 사업장 2027 본인 20,500원");
+
+  const pTrunc = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 3000900 });
+  eq(pTrunc.baseIncome, 3000000, "기준소득월액 천 원 미만 절사");
+
+  const pZero = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 0 });
+  eq(pZero.y2027.employee, 0, "소득 0원 시 보험료 0원");
+
+  console.log("All 24 calculator unit tests + statutory edge-case guards passed! (2026/2027 verified)");
 }
 
 runTests();

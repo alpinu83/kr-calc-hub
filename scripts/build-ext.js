@@ -3829,6 +3829,180 @@ module.exports = function buildExtendedPages(ctx) {
     );
   }
 
+  /* 24. 2027 국민연금 보험료 계산기 (/pension/2027-contribution/) */
+  function buildPension2027Page() {
+    const defRes = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 300 * 10000 });
+    const fmtPlus = (n) => (n >= 0 ? "+" : "-") + Calc.formatWon(Math.abs(n));
+
+    const salarySamples = [
+      { man: 41, label: "41만 원 (하한)" },
+      { man: 250, label: "250만 원" },
+      { man: 300, label: "300만 원" },
+      { man: 400, label: "400만 원" },
+      { man: 500, label: "500만 원" },
+      { man: 637, label: "637만 원" },
+      { man: 659, label: "659만 원 (상한)" },
+      { man: 700, label: "700만 원 (상한 적용)" }
+    ];
+
+    const compareTable = renderCompareTable({
+      title: "월급별 2026 vs 2027 국민연금 월 부담 비교표",
+      subtitle: "기준소득월액 하한 41만 원·상한 659만 원(2026.7~2027.6, 복지부 고시 제2026-31호) 기준입니다. 2027년 7월 이후 상·하한은 고시 전이라 미확정이며 현재 값으로 계산했습니다.",
+      headers: [
+        { label: "기준소득월액 (월급)" },
+        { label: "사업장 본인 2026 (4.75%)", num: true },
+        { label: "사업장 본인 2027 (5.00%)", num: true },
+        { label: "사업장 본인 월 차액", num: true },
+        { label: "지역·임의 2027 (10.0%)", num: true }
+      ],
+      rows: salarySamples.map((s) => {
+        const w = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: s.man * 10000 });
+        const l = Calc.calcPension2027({ memberType: "local", monthlyIncome: s.man * 10000 });
+        return {
+          current: s.man === 300,
+          cells: [
+            s.label,
+            Calc.formatWon(w.y2026.employee),
+            Calc.formatWon(w.y2027.employee),
+            fmtPlus(w.diff.employeeMonthly),
+            `${Calc.formatWon(l.y2027.employee)} (${fmtPlus(l.diff.employeeMonthly)})`
+          ]
+        };
+      })
+    });
+
+    const rateTable = renderCompareTable({
+      title: "2026 vs 2027 국민연금 보험료율과 기준소득월액 상·하한",
+      subtitle: "국민연금법 부칙 제4조에 따라 2026년부터 보험료율이 매년 0.5%p씩 오릅니다. 2027년 7월 상·하한은 고시 전이라 미확정입니다.",
+      headers: [
+        { label: "항목" },
+        { label: "2026년", num: true },
+        { label: "2027년", num: true },
+        { label: "변화" }
+      ],
+      rows: [
+        { current: false, cells: ["전체 보험료율", "9.50%", "10.00%", "+0.50%p (요율 +5.26%)"] },
+        { current: true, cells: ["사업장 근로자 본인", "4.75%", "5.00%", "+0.25%p"] },
+        { current: false, cells: ["사업장 사용자(회사)", "4.75%", "5.00%", "+0.25%p"] },
+        { current: false, cells: ["지역·임의가입자 본인", "9.50%", "10.00%", "+0.50%p"] },
+        { current: false, cells: ["기준소득월액 하한", "410,000원", "410,000원 (2027.6까지)", "2027.7 이후 미확정"] },
+        { current: false, cells: ["기준소득월액 상한", "6,590,000원", "6,590,000원 (2027.6까지)", "2027.7 이후 미확정"] }
+      ]
+    });
+
+    const faqs = [
+      {
+        q: "2027년 국민연금 보험료 요율은 얼마나 오르나요?",
+        a: "국민연금법 부칙 제4조에 따라 전체 요율이 2026년 9.5%에서 2027년 10.0%로 0.5%p(인상률 약 5.26%) 오릅니다. 사업장가입자는 근로자와 회사가 절반씩 나눠 내므로 본인 부담률이 4.75%에서 5.00%로, 지역·임의가입자는 본인 전액 부담이라 9.5%에서 10.0%로 바뀝니다."
+      },
+      {
+        q: "기준소득월액 하한 41만 원·상한 659만 원은 언제까지 적용되나요?",
+        a: "보건복지부 고시 제2026-31호에 따라 2026년 7월 1일부터 2027년 6월 30일까지 적용됩니다. 2027년 7월부터 적용될 새 상·하한은 아직 고시 전이라 미확정이며, 이 계산기는 현재 공단 공식 값(41만~659만 원)으로 계산합니다."
+      },
+      {
+        q: "계산기의 '12개월 환산' 금액이 실제 연간 납부액과 다른 이유는 무엇인가요?",
+        a: "12개월 환산은 같은 기준소득월액이 1년 내내 유지된다고 보고 월 보험료에 12를 곱한 값입니다. 실제로는 매년 7월에 기준소득월액 상·하한이 바뀌고 전년도 신고 소득도 새로 반영되기 때문에 상반기와 하반기 월 보험료가 달라질 수 있습니다."
+      },
+      {
+        q: "월급이 659만 원을 넘으면 국민연금이 계속 올라가나요?",
+        a: "아니요. 기준소득월액 상한(659만 원)이 있어 월급이 700만 원이든 1,000만 원이든 659만 원 기준으로만 계산합니다. 2027년 상한 기준 본인 부담은 사업장 월 329,500원(2026년 313,020원 대비 +16,480원), 지역·임의가입자 월 659,000원(2026년 626,050원 대비 +32,950원)이 최대입니다."
+      }
+    ];
+
+    const related = renderRelatedCalcs([
+      { title: "2026 vs 2025·2027 연봉 실수령액 비교", desc: "국민연금·건강보험·장기요양 변동까지 합친 연봉별 월 실수령액", href: "/salary/2026-vs-2025/" },
+      { title: "2026 연봉 실수령액 계산기", desc: "4대보험과 근로소득세를 뺀 실제 월 통장 입금액", href: "/salary/" },
+      { title: "연금저축·IRP 세액공제 계산기", desc: "연말정산에서 최대 148.5만 원 돌려받는 사적연금 공제", href: "/year-end-tax/pension-irp/" },
+      { title: "종합소득세 계산기", desc: "지역가입자 프리랜서·개인사업자의 소득금액과 세금", href: "/business-tax/" }
+    ]);
+
+    writePage(
+      "/pension/2027-contribution/",
+      renderLayout({
+        routePath: "/pension/2027-contribution/",
+        title: "2027 국민연금 보험료 계산기 · 요율 2026 9.5%→2027 10% 월급 차액",
+        description: "2027 국민연금 보험료 요율이 2026년 9.5%에서 2027년 10%(사업장 본인 4.75%→5%)로 오르면 내 월급에서 얼마 더 빠지는지 바로 계산합니다. 사업장·지역가입자 2026 vs 2027 월 부담·차액과 상·하한(41만~659만 원) 반영.",
+        appendSiteName: false,
+        activeNav: "salary",
+        priority: "0.9",
+        breadcrumbs: [
+          { label: "홈", href: "/" },
+          { label: "연봉·4대보험", href: "/salary/" },
+          { label: "2027 국민연금 보험료", href: "/pension/2027-contribution/" }
+        ],
+        featureList: [
+          "2026년 9.5%(본인 4.75%) vs 2027년 10.0%(본인 5.00%) 월 보험료 및 차액 즉시 비교",
+          "사업장가입자(본인·회사·전체 분리) 및 지역·임의가입자(전액 본인 부담) 선택 지원",
+          "보건복지부 고시 제2026-31호 기준소득월액 하한 41만·상한 659만 원 자동 반영"
+        ],
+        faqs,
+        bodyHtml: `
+          <header class="page-head">
+            <div class="page-head-row">
+              <h1>2027 국민연금 보험료 계산기 · 요율 2026 9.5% → 2027 10%</h1>
+              <span class="meta-tag">국민연금법 부칙 제4조 · 상한 659만</span>
+            </div>
+            <p class="subtitle">국민연금 요율이 2026년 9.5%(사업장 본인 4.75%)에서 2027년 10%(본인 5%)로 오릅니다. 내 월급을 넣으면 2026년과 2027년 월 부담과 차액이 바로 나옵니다.</p>
+          </header>
+
+          <section class="calc-grid" aria-label="2027 국민연금 보험료 계산기">
+            <div class="sheet">
+              <h2 class="sheet-title">가입 유형과 기준소득월액 입력</h2>
+              <div class="field">
+                <label for="p27-type">가입 유형</label>
+                <select id="p27-type">
+                  <option value="workplace" selected>사업장가입자 (직장인 · 본인·회사 절반씩)</option>
+                  <option value="local">지역·임의가입자 (개인사업자·프리랜서 · 본인 전액)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="p27-income">기준소득월액 (세전 월급 · 비과세 제외)</label>
+                <div class="input-wrap"><input id="p27-income" type="number" min="0" step="10" value="300" /><span class="input-unit">만 원</span></div>
+                <div class="preset-row" id="p27-presets">
+                  <button type="button" class="chip-btn" data-preset="250">250만</button>
+                  <button type="button" class="chip-btn" data-preset="300">300만</button>
+                  <button type="button" class="chip-btn" data-preset="400">400만</button>
+                  <button type="button" class="chip-btn" data-preset="500">500만</button>
+                  <button type="button" class="chip-btn" data-preset="637">637만</button>
+                  <button type="button" class="chip-btn" data-preset="659">659만(상한)</button>
+                </div>
+              </div>
+              <p class="calc-note">기준소득월액 하한 410,000원·상한 6,590,000원(2026.7~2027.6, 복지부 고시 제2026-31호)을 적용합니다. 2027년 7월 이후 상·하한은 고시 전이라 <strong>미확정이며 현재 값으로 계산</strong>했습니다. 입력값은 서버로 보내지 않습니다.</p>
+            </div>
+            <div class="sheet receipt">
+              <h2 class="sheet-title">2026 vs 2027 국민연금 보험료 비교</h2>
+              <div class="result-summary">
+                <div class="result-label" id="res-p27-label">2027년 월 본인 부담 국민연금 (사업장 5.00%)</div>
+                <div class="result-main num" id="res-p27-main">${Calc.formatWon(defRes.y2027.employee)}</div>
+                <div class="result-sub num" id="res-p27-sub">2026년 ${Calc.formatWon(defRes.y2026.employee)} 대비 월 ${fmtPlus(defRes.diff.employeeMonthly)} · 12개월 환산 ${fmtPlus(defRes.diff.employeeAnnual12)}</div>
+                <p class="result-note" id="res-p27-note">2026년 7월~2027년 6월 기준소득월액(하한 41만 원·상한 659만 원) 기준 예상치입니다. 2027년 7월 이후 상·하한은 고시 전이라 미확정이며 현재 값으로 계산했습니다.</p>
+              </div>
+              <table class="breakdown-table">
+                <tbody>
+                  <tr><th>적용 기준소득월액</th><td id="res-p27-base">${Calc.formatWon(defRes.baseIncome)}</td></tr>
+                  <tr><th id="res-p27-emp26-th">2026년 본인 월 부담 (4.75%)</th><td id="res-p27-emp26">${Calc.formatWon(defRes.y2026.employee)}</td></tr>
+                  <tr><th id="res-p27-emp27-th">2027년 본인 월 부담 (5.00%)</th><td id="res-p27-emp27">${Calc.formatWon(defRes.y2027.employee)}</td></tr>
+                  <tr class="total-row"><th>본인 월 차액 (2026→2027)</th><td id="res-p27-emp-diff">${fmtPlus(defRes.diff.employeeMonthly)} (+5.26%)</td></tr>
+                  <tr id="res-p27-er-row"><th>회사 월 부담 (2026→2027)</th><td id="res-p27-er" class="wrap-cell">${Calc.formatWon(defRes.y2026.employer)} → ${Calc.formatWon(defRes.y2027.employer)} (${fmtPlus(defRes.diff.employerMonthly)})</td></tr>
+                  <tr><th>전체 월 보험료 (2026→2027)</th><td id="res-p27-tot" class="wrap-cell">${Calc.formatWon(defRes.y2026.total)} → ${Calc.formatWon(defRes.y2027.total)} (${fmtPlus(defRes.diff.totalMonthly)})</td></tr>
+                  <tr><th>12개월 환산 본인 부담*</th><td id="res-p27-ann" class="wrap-cell">${Calc.formatWon(defRes.y2026.employeeAnnual12)} → ${Calc.formatWon(defRes.y2027.employeeAnnual12)} (${fmtPlus(defRes.diff.employeeAnnual12)})</td></tr>
+                </tbody>
+              </table>
+              <p class="calc-note">* 12개월 환산은 월 보험료 × 12 단순 계산이며, 매년 7월 기준소득월액 상·하한과 신고 소득 변경 때문에 <strong>실제 연간 납부액과 다릅니다</strong>.</p>
+              ${renderResultActions("p27")}
+            </div>
+          </section>
+
+          ${compareTable}
+          ${rateTable}
+          ${renderOfficialLinks("pension2027")}
+          ${related}
+          ${renderFaqSection(faqs)}
+        `
+      })
+    );
+  }
+
   buildYearEndTaxPages();
   buildCoupleTaxPage();
   buildBusinessTaxPages();
@@ -3843,4 +4017,5 @@ module.exports = function buildExtendedPages(ctx) {
   buildMidYearTaxPage();
   buildCoupleDeductionPage();
   buildRetirementTaxPage();
+  buildPension2027Page();
 };
