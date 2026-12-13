@@ -978,6 +978,40 @@ module.exports = function createHubBasis({ DATA, Calc, escapeHtml, LAW_VERSIONS 
           note: `세전 3,000만 원을 5년 근무 후 일시금으로 찾으면 세금은 ${won(r.totalTax)}(실효세율 ${pct(r.effectiveRate, 2)})이고 세후 예상 수령액은 ${won(r.netLumpSum)}입니다.`
         };
       }
+    },
+
+    "/pension/2027-contribution/": {
+      title: "2027년 국민연금 보험료는 이렇게 계산합니다",
+      steps: [
+        "비과세 급여(식대 등)를 뺀 월 소득에서 천 원 미만은 버려 기준소득월액을 잡습니다(국민연금법 시행령 제5조).",
+        "기준소득월액은 2026년 7월~2027년 6월 공식 기준인 하한 410,000원, 상한 6,590,000원 안으로 맞춥니다(보건복지부 고시 제2026-31호). 2027년 7월 이후 상·하한은 고시 전이라 미확정이며 현재 값으로 계산합니다.",
+        "사업장가입자는 기준소득월액에 근로자·사용자 각각 2026년 4.75%(전체 9.5%), 2027년 5.00%(전체 10.0%)를 곱하고 10원 미만은 버립니다.",
+        "지역·임의가입자는 회사가 부담하는 몫이 없어 본인 혼자 2026년 9.5%, 2027년 10.0%를 모두 냅니다.",
+        "12개월 환산 금액은 월 보험료 × 12로 단순 비교한 값이며, 매년 7월 기준소득월액 상·하한 조정과 전년도 소득 반영 때문에 실제 연간 납부액과 다를 수 있습니다."
+      ],
+      laws: [
+        L("국민연금법", "제88조", "연금보험료의 부과·징수 및 부칙 제4조(2026 9.5%→2027 10%)", "national-pension"),
+        L("국민연금법 시행령", "제5조", "기준소득월액의 결정(천 원 미만 절사 및 상·하한 적용)", "national-pension"),
+        L("국민연금 기준소득월액 하한액과 상한액", "", "하한 410,000원·상한 6,590,000원 (2026.7~2027.6, 복지부 고시 제2026-31호)", "pension-income-cap")
+      ],
+      example() {
+        const r300 = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 3000000 });
+        const r250 = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 2500000 });
+        const r400 = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 4000000 });
+        const r637 = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 6370000 });
+        return {
+          caption: "사업장가입자 본인 부담 비교 (2026년 4.75% → 2027년 5.00%, 기준소득월액 상한 659만 원)",
+          rows: [
+            ["월 250만 원 · 2026 → 2027 (월 차액)", `${won(r250.y2026.employee)} → ${won(r250.y2027.employee)} (+${won(r250.diff.employeeMonthly)})`],
+            ["월 300만 원 · 2026 → 2027 (월 차액)", `${won(r300.y2026.employee)} → ${won(r300.y2027.employee)} (+${won(r300.diff.employeeMonthly)})`],
+            ["월 400만 원 · 2026 → 2027 (월 차액)", `${won(r400.y2026.employee)} → ${won(r400.y2027.employee)} (+${won(r400.diff.employeeMonthly)})`],
+            ["월 637만 원 · 2026 → 2027 (월 차액)", `${won(r637.y2026.employee)} → ${won(r637.y2027.employee)} (+${won(r637.diff.employeeMonthly)})`],
+            ["월 300만 원 · 회사 부담 (2026 → 2027)", `${won(r300.y2026.employer)} → ${won(r300.y2027.employer)} (+${won(r300.diff.employerMonthly)})`],
+            ["월 300만 원 · 전체 월 보험료 (2026 → 2027)", `${won(r300.y2026.total)} → ${won(r300.y2027.total)} (+${won(r300.diff.totalMonthly)})`]
+          ],
+          note: "월 300만 원 직장인은 2026년 월 142,500원에서 2027년 월 150,000원으로 본인 부담이 매달 7,500원(12개월 환산 +90,000원, 실제 연간 납부액은 7월 기준 변경 시 차이 가능) 늘어납니다."
+        };
+      }
     }
   };
 

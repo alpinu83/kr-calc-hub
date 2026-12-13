@@ -698,6 +698,12 @@
     "eitc": [
       { "label": "국세청 홈택스", "desc": "근로·자녀장려금 신청·심사결과 조회", "url": "https://www.hometax.go.kr" },
       { "label": "국세청 장려금 안내", "desc": "2026년 소득·재산 기준 및 지급액 산정표", "url": "https://www.nts.go.kr" }
+    ],
+    "pension2027": [
+      { "label": "국민연금공단 보험료율 안내", "desc": "사업장·지역가입자 연도별 연금보험료율 공식 기준", "url": "https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0016M0.do" },
+      { "label": "국민연금 기준소득월액 상·하한액", "desc": "2026.7~2027.6 하한 41만·상한 659만 원(복지부 고시 2026-31호)", "url": "https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0038M0.do" },
+      { "label": "국가법령정보센터 국민연금법 부칙 제4조", "desc": "2026년 9.5%→2027년 10% 단계 인상 법률 조문", "url": "https://www.law.go.kr/LSW/lsRvsDocInfoR.do?chrClsCd=010202&lsiSeq=270511" },
+      { "label": "4대사회보험 정보연계센터", "desc": "4대보험료 모의계산 및 사업장·개인 가입내역 조회", "url": "https://www.4insure.or.kr" }
     ]
   },
   "helplines": [

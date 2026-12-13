@@ -1538,6 +1538,142 @@
     };
   }
 
+  /* 24. 2027 국민연금 보험료 계산기 (2026 9.5% vs 2027 10.0%, 국민연금법 부칙 제4조, 기준소득월액 41만~659만 원) */
+  function calcPension2027(params = {}) {
+    const memberType = params.memberType === "local" ? "local" : "workplace";
+    const monthlyIncome = clampNonNeg(params.monthlyIncome);
+    const minBase = 410000;
+    const maxBase = 6590000;
+
+    if (monthlyIncome <= 0) {
+      const zeroYear = {
+        employeeRate: memberType === "workplace" ? 0.0475 : 0.095,
+        employerRate: memberType === "workplace" ? 0.0475 : 0,
+        totalRate: 0.095,
+        employee: 0,
+        employer: 0,
+        total: 0,
+        employeeAnnual12: 0,
+        employerAnnual12: 0,
+        totalAnnual12: 0
+      };
+      const zeroYear27 = Object.assign({}, zeroYear, {
+        employeeRate: memberType === "workplace" ? 0.05 : 0.1,
+        employerRate: memberType === "workplace" ? 0.05 : 0,
+        totalRate: 0.1
+      });
+      return {
+        memberType,
+        monthlyIncome: 0,
+        roundedIncome: 0,
+        baseIncome: 0,
+        minBase,
+        maxBase,
+        capped: "none",
+        y2026: zeroYear,
+        y2027: zeroYear27,
+        diff: {
+          employeeMonthly: 0,
+          employerMonthly: 0,
+          totalMonthly: 0,
+          employeeAnnual12: 0,
+          employerAnnual12: 0,
+          totalAnnual12: 0,
+          rateIncreasePct: (10 - 9.5) / 9.5
+        }
+      };
+    }
+
+    // 국민연금법 시행령 제5조: 기준소득월액 천 원 미만 절사 후 하한(410,000)~상한(6,590,000) 적용
+    const roundedIncome = Math.floor(monthlyIncome / 1000) * 1000;
+    const baseIncome = Math.max(minBase, Math.min(maxBase, roundedIncome));
+    const capped = roundedIncome < minBase ? "min" : roundedIncome > maxBase ? "max" : "none";
+
+    // 정수 bp(1/10000) 연산으로 부동소수점 오차 방지, 10원 미만 절사
+    const calcByBps = (base, bps) => Math.floor(Math.floor((base * bps) / 10000) / 10) * 10;
+
+    let y2026;
+    let y2027;
+    if (memberType === "workplace") {
+      const emp26 = calcByBps(baseIncome, 475);
+      const er26 = calcByBps(baseIncome, 475);
+      const tot26 = emp26 + er26;
+      y2026 = {
+        employeeRate: 0.0475,
+        employerRate: 0.0475,
+        totalRate: 0.095,
+        employee: emp26,
+        employer: er26,
+        total: tot26,
+        employeeAnnual12: emp26 * 12,
+        employerAnnual12: er26 * 12,
+        totalAnnual12: tot26 * 12
+      };
+
+      const emp27 = calcByBps(baseIncome, 500);
+      const er27 = calcByBps(baseIncome, 500);
+      const tot27 = emp27 + er27;
+      y2027 = {
+        employeeRate: 0.05,
+        employerRate: 0.05,
+        totalRate: 0.1,
+        employee: emp27,
+        employer: er27,
+        total: tot27,
+        employeeAnnual12: emp27 * 12,
+        employerAnnual12: er27 * 12,
+        totalAnnual12: tot27 * 12
+      };
+    } else {
+      const emp26 = calcByBps(baseIncome, 950);
+      y2026 = {
+        employeeRate: 0.095,
+        employerRate: 0,
+        totalRate: 0.095,
+        employee: emp26,
+        employer: 0,
+        total: emp26,
+        employeeAnnual12: emp26 * 12,
+        employerAnnual12: 0,
+        totalAnnual12: emp26 * 12
+      };
+
+      const emp27 = calcByBps(baseIncome, 1000);
+      y2027 = {
+        employeeRate: 0.1,
+        employerRate: 0,
+        totalRate: 0.1,
+        employee: emp27,
+        employer: 0,
+        total: emp27,
+        employeeAnnual12: emp27 * 12,
+        employerAnnual12: 0,
+        totalAnnual12: emp27 * 12
+      };
+    }
+
+    return {
+      memberType,
+      monthlyIncome,
+      roundedIncome,
+      baseIncome,
+      minBase,
+      maxBase,
+      capped,
+      y2026,
+      y2027,
+      diff: {
+        employeeMonthly: y2027.employee - y2026.employee,
+        employerMonthly: y2027.employer - y2026.employer,
+        totalMonthly: y2027.total - y2026.total,
+        employeeAnnual12: y2027.employeeAnnual12 - y2026.employeeAnnual12,
+        employerAnnual12: y2027.employerAnnual12 - y2026.employerAnnual12,
+        totalAnnual12: y2027.totalAnnual12 - y2026.totalAnnual12,
+        rateIncreasePct: (10 - 9.5) / 9.5
+      }
+    };
+  }
+
   return {
     calcProgressiveIncomeTax,
     calcYearEndTax,
@@ -1553,6 +1689,7 @@
     calcEitc,
     calcMidYearTax,
     calcCoupleAllocation,
-    calcRetirementTax
+    calcRetirementTax,
+    calcPension2027
   };
 });
