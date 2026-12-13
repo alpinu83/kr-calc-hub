@@ -2140,7 +2140,7 @@ module.exports = function buildExtendedPages(ctx) {
                 <tr><th>자동차세 본세</th><td id="res-car-base">${Calc.formatWon(res.discountedBase)}</td></tr>
                 <tr><th>${defType === "van11" ? "지방교육세 (승합차 면제)" : "지방교육세 (30%)"}</th><td id="res-car-edu">${Calc.formatWon(res.localEduTax)}</td></tr>
                 <tr><th>연간 자동차세 (할인 전)</th><td id="res-car-annual">${Calc.formatWon(res.annualCarTax)}</td></tr>
-                <tr><th>연납 할인액 (5%)</th><td id="res-car-prepay">${negWon(res.prepayDiscount)}</td></tr>
+                <tr><th>연납 공제 (남은 기간 연 5%)</th><td id="res-car-prepay">${negWon(res.prepayDiscount)}</td></tr>
                 <tr><th>차량 취득세 (감면 전)</th><td id="res-car-acq-raw">${Calc.formatWon(res.rawAcqTax)}</td></tr>
                 <tr><th>경차·전기차 취득세 감면</th><td id="res-car-acq-relief">${negWon(res.acqRelief)}</td></tr>
                 <tr class="total-row"><th>최종 차량 취득세</th><td id="res-car-acq-final">${Calc.formatWon(res.finalAcqTax)}</td></tr>
@@ -2166,7 +2166,7 @@ module.exports = function buildExtendedPages(ctx) {
     const faqs = [
       {
         q: "자동차세 1월 연납 신청 기간과 할인율은 얼마인가요?",
-        a: "매년 1월 16일~31일(주말·공휴일 포함 시 익영업일) 위택스·이택스(서울)에서 신청하며, 연납 공제율 5%가 2~12월분(11개월)에 적용되어 연세액 대비 실질 약 4.58%를 아낄 수 있습니다."
+        a: "2027년 1월 연납은 2027년 1월 16일부터 2월 1일(월)까지입니다(1월 31일이 일요일이라 하루 늘어남, 위택스 공고로 최종 확인). 위택스·이택스(서울)에서 신청하며, 남은 기간 세액(2~12월분, 334일)에 연 5%가 공제되어 연세액 대비 실효 약 4.58%가 줄어듭니다."
       },
       {
         q: "전기차 자동차세와 취득세 감면 한도는 얼마인가요?",
@@ -2235,7 +2235,7 @@ module.exports = function buildExtendedPages(ctx) {
         { label: "최종 납부액", num: true }
       ],
       rows: [
-        { month: 1, label: "1월 연납 (1.16~1.31)", period: "2~12월 (11개월)", eff: "약 4.58%", cur: true },
+        { month: 1, label: "1월 연납 (2027년 1.16~2.1(월))", period: "2~12월 (11개월)", eff: "약 4.58%", cur: true },
         { month: 3, label: "3월 연납 (3.16~3.31)", period: "4~12월 (9개월)", eff: "약 3.77%", cur: false },
         { month: 6, label: "6월 연납 (6.16~6.30)", period: "7~12월 (6개월)", eff: "약 2.50%", cur: false },
         { month: 9, label: "9월 연납 (9.16~9.30)", period: "10~12월 (3개월)", eff: "약 1.25%", cur: false },
@@ -2256,7 +2256,7 @@ module.exports = function buildExtendedPages(ctx) {
       },
       {
         q: "자동차세 1월 연납은 자동이체가 되나요?",
-        a: "아니요, 연납은 납세자가 신고·납부하는 방식이라 정기분 자동이체가 적용되지 않습니다. 기한(1월 31일, 주말 시 익영업일) 안에 위택스·이택스·신용카드·간편결제로 직접 납부해야 하며, 미납 시 가산세 없이 6월·12월 정기분 고지서가 정상 발송됩니다."
+        a: "아니요, 연납은 납세자가 신고·납부하는 방식이라 정기분 자동이체가 적용되지 않습니다. 2027년 1월 연납 기한인 1월 16일부터 2월 1일(월)까지(1월 31일이 일요일이라 하루 늘어남, 위택스 공고로 최종 확인) 안에 위택스·이택스·신용카드·간편결제로 직접 내야 하며, 미납 시 가산세 없이 6월·12월 정기분 고지서가 정상 발송됩니다."
       }
     ];
 
@@ -2265,7 +2265,7 @@ module.exports = function buildExtendedPages(ctx) {
       renderLayout({
         routePath: "/car-tax/january-prepay/",
         title: "자동차세 1월 연납 할인 계산기 (배기량별 절약액·신청 기간 총정리)",
-        description: "매년 1월 16일~31일 자동차세 연납(5% 공제·실효 4.58%) 시 1,000cc 경차부터 3,500cc 대형·전기차까지 배기량별 절약액과 납부액을 한눈에 비교합니다.",
+        description: "2027년 1월 16일부터 2월 1일(월)까지 자동차세 연납(남은 기간 세액 연 5%·실효 4.58%) 시 1,000cc 경차부터 3,500cc 대형·전기차까지 배기량별 절약액과 납부액을 한눈에 비교합니다.",
         activeNav: "car-tax",
         priority: "0.85",
         breadcrumbs: [
@@ -2278,9 +2278,9 @@ module.exports = function buildExtendedPages(ctx) {
           <header class="page-head">
             <div class="page-head-row">
               <h1>자동차세 1월 연납 할인 계산기</h1>
-              <span class="meta-tag">1.16~1.31 신청 · 실효 4.58%</span>
+              <span class="meta-tag">2027년 1.16~2.1(월) · 실효 4.58%</span>
             </div>
-            <p class="subtitle">1월에 1년 치 자동차세를 미리 납부하면 2~12월분 세액의 5%(연세액 대비 약 4.58%)를 할인받습니다. 내 차 배기량별 절약액을 바로 확인하세요.</p>
+            <p class="subtitle">2027년 1월 16일부터 2월 1일(월)까지(1월 31일이 일요일이라 하루 늘어남, 위택스 공고로 최종 확인) 1년 치 자동차세를 미리 내면 남은 기간 세액(2~12월분)에 연 5%(연세액 대비 약 4.58%)를 공제받습니다. 내 차 배기량별 절약액을 바로 확인하세요.</p>
           </header>
           ${renderWidget("passenger", 1998, 3800)}
           ${renderAdSlot("pseoMid")}
