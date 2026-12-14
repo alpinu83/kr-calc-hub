@@ -351,6 +351,7 @@ const INDEXED_SUBPAGES = new Set([
   "/salary/5000-manwon/",
   "/salary/10000-manwon/",
   "/pension/2027-contribution/",
+  "/welfare/2027-livelihood-housing/",
   "/weekly-holiday/2027-minimum-wage/",
   "/year-end-tax/checklist/",
   "/year-end-tax/card-deduction/",
@@ -3305,6 +3306,7 @@ function buildHomePage() {
             <a class="matrix-pill" href="/couple-tax/">맞벌이 부부 최적 몰아주기</a>
             <a class="matrix-pill" href="/salary/2026-vs-2025/">2026 vs 2025·2027 실수령액 비교</a>
             <a class="matrix-pill" href="/pension/2027-contribution/">2027 국민연금 보험료 계산기</a>
+            <a class="matrix-pill" href="/welfare/2027-livelihood-housing/">2027 생계급여 계산 · 주거급여</a>
             <a class="matrix-pill" href="/salary/5000-manwon/">연봉 5,000만 원 실수령액</a>
             <a class="matrix-pill" href="/salary/10000-manwon/">연봉 1억 원 실수령액</a>
             <a class="matrix-pill" href="/car-tax/january-prepay/">자동차세 1월 연납 할인 총정리</a>
@@ -3877,6 +3879,7 @@ Sitemap: ${BASE_URL}/sitemap.xml
 
 ## 절세 가이드 & 시즌 핵심 비교표
 - [2027 국민연금 보험료 계산기](${BASE_URL}/pension/2027-contribution/): 2026 9.5%→2027 10%(사업장 본인 4.75%→5%, 지역·임의 9.5%→10%) 월 부담·차액 및 기준소득월액 상·하한(41만~659만 원) 비교
+- [2027 생계급여 계산 · 주거급여 모의계산기](${BASE_URL}/welfare/2027-livelihood-housing/): 2027년 1~7인 기준중위소득(1인 생계 875,533원·주거 1,313,300원), 1~4급지 기준임대료, 자기부담분 30% 차감 반영 모의계산
 - [2026 vs 2025·2027 연봉 실수령액 비교표](${BASE_URL}/salary/2026-vs-2025/): 국민연금 4.5%→4.75%→5.0%, 건강보험 7.19%, 장기요양 인상에 따른 연봉별 월 실수령액 변화 비교
 - [2026 연말정산 12월 막판 절세 체크리스트](${BASE_URL}/year-end-tax/checklist/): 신용·체크카드 25% 황금비율, 연금저축·IRP 900만, 월세·자녀·의료비·교육비 공제별 실제 환급액 비교
 - [2026 연말정산 신용카드 공제 계산기](${BASE_URL}/year-end-tax/card-deduction/): 총급여 25% 문턱, 체크카드 30% 황금비율, 자녀 수별 추가 공제한도(최대 400만 원) 자동 계산

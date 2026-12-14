@@ -1674,6 +1674,108 @@
     };
   }
 
+  /* 25. 2027 생계·주거급여 모의계산 (보건복지부고시 제2026-157호, 국토교통부고시 제2026-455호, 주거급여 실시에 관한 고시 제7조) */
+  const WELFARE_2027_TABLE = {
+    1: { median: 2736042, livelihood: 875533, housing: 1313300, standardRent: { 1: 381000, 2: 313000, 3: 259000, 4: 234000 } },
+    2: { median: 4480645, livelihood: 1433806, housing: 2150710, standardRent: { 1: 431000, 2: 352000, 3: 291000, 4: 265000 } },
+    3: { median: 5718091, livelihood: 1829789, housing: 2744684, standardRent: { 1: 514000, 2: 422000, 3: 347000, 4: 318000 } },
+    4: { median: 6929885, livelihood: 2217563, housing: 3326345, standardRent: { 1: 596000, 2: 488000, 3: 403000, 4: 369000 } },
+    5: { median: 8063019, livelihood: 2580166, housing: 3870249, standardRent: { 1: 618000, 2: 505000, 3: 418000, 4: 382000 } },
+    6: { median: 9129201, livelihood: 2921344, housing: 4382016, standardRent: { 1: 731000, 2: 599000, 3: 492000, 4: 452000 } },
+    7: { median: 10152665, livelihood: 3248853, housing: 4873279, standardRent: { 1: 731000, 2: 599000, 3: 492000, 4: 452000 } }
+  };
+
+  const WELFARE_2027_GRADE_LABELS = {
+    1: "1급지 (서울)",
+    2: "2급지 (경기·인천)",
+    3: "3급지 (광역시·세종·수도권 외 특례시)",
+    4: "4급지 (그 외 지역)"
+  };
+
+  function calcWelfare2027(params = {}) {
+    const householdSize = Math.max(1, Math.min(7, Math.round(Number(params.householdSize) || 1)));
+    const parsedGrade = Math.round(Number(params.regionGrade) || 1);
+    const regionGrade = parsedGrade >= 1 && parsedGrade <= 4 ? parsedGrade : 1;
+    const recognizedIncome = Math.round(clampNonNeg(params.recognizedIncome));
+    const actualRent = Math.round(clampNonNeg(params.actualRent));
+
+    const row = WELFARE_2027_TABLE[householdSize];
+    const medianIncome = row.median;
+    const livelihoodThreshold = row.livelihood;
+    const housingThreshold = row.housing;
+    const standardRent = row.standardRent[regionGrade];
+    const medianRatio = medianIncome > 0 ? recognizedIncome / medianIncome : 0;
+
+    // 1) 선정기준 비교 (생계: 중위 32%, 주거: 중위 48%)
+    const livelihoodEligible = recognizedIncome <= livelihoodThreshold;
+    const housingEligible = recognizedIncome <= housingThreshold;
+
+    // 2) 예상 생계급여 = 생계급여 선정기준액 - 소득인정액 (0 미만이면 0)
+    const livelihoodBenefit = livelihoodEligible ? Math.max(0, livelihoodThreshold - recognizedIncome) : 0;
+
+    // 3) 예상 임차급여 (국토교통부 「주거급여 실시에 관한 고시」 제7조)
+    //    - 기준임대료와 실제 월세 중 작은 값이 상한
+    //    - 소득인정액이 생계급여 선정기준을 넘으면 초과 금액의 30%를 자기부담분으로 차감 (제7조 제1항 제2호)
+    //    - 1원 단위로 산정하되 1원 단위에서 올림하여 10원 단위로 지급 (제7조 제4항)
+    //    - 수급 대상이나 산정액이 1만 원 미만이면 1만 원 지급 (제7조 제5항), 실제임차료가 기준임대료 5배 초과 시 1만 원 (제7조 제1항 제3호)
+    const rentCap = Math.min(standardRent, actualRent);
+    const excessIncome = Math.max(0, recognizedIncome - livelihoodThreshold);
+    const selfBurden10x = housingEligible && actualRent > 0 && excessIncome > 0 ? excessIncome * 3 : 0;
+    const selfBurden = Math.floor(selfBurden10x / 10);
+
+    let housingBenefit = 0;
+    let rawHousingBeforeFloor = 0;
+    let housingRuleNote = "ineligible";
+
+    if (!housingEligible) {
+      housingBenefit = 0;
+      housingRuleNote = "ineligible";
+    } else if (actualRent <= 0) {
+      housingBenefit = 0;
+      housingRuleNote = "no_rent";
+    } else if (actualRent > standardRent * 5) {
+      rawHousingBeforeFloor = 10000;
+      housingBenefit = 10000;
+      housingRuleNote = "over_5x_rent";
+    } else {
+      const raw10x = rentCap * 10 - selfBurden10x;
+      const raw1Won = Math.floor(raw10x / 10);
+      rawHousingBeforeFloor = Math.max(0, raw1Won);
+      if (raw1Won < 10000) {
+        housingBenefit = 10000;
+        housingRuleNote = "min_floor";
+      } else {
+        housingBenefit = Math.ceil(raw1Won / 10) * 10;
+        housingRuleNote = excessIncome > 0 ? "deducted" : "full";
+      }
+    }
+
+    const totalBenefit = livelihoodBenefit + housingBenefit;
+
+    return {
+      householdSize,
+      regionGrade,
+      regionLabel: WELFARE_2027_GRADE_LABELS[regionGrade],
+      recognizedIncome,
+      actualRent,
+      medianIncome,
+      medianRatio,
+      livelihoodThreshold,
+      housingThreshold,
+      standardRent,
+      livelihoodEligible,
+      housingEligible,
+      livelihoodBenefit,
+      rentCap,
+      excessIncome,
+      selfBurden,
+      rawHousingBeforeFloor,
+      housingBenefit,
+      housingRuleNote,
+      totalBenefit
+    };
+  }
+
   return {
     calcProgressiveIncomeTax,
     calcYearEndTax,
@@ -1690,6 +1792,8 @@
     calcMidYearTax,
     calcCoupleAllocation,
     calcRetirementTax,
-    calcPension2027
+    calcPension2027,
+    calcWelfare2027,
+    WELFARE_2027_TABLE
   };
 });

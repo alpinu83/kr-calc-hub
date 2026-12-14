@@ -1152,6 +1152,173 @@
     update();
   }
 
+  /* 16. 2027 생계·주거급여 모의계산기 (/welfare/2027-livelihood-housing/) */
+  function initWelfare2027() {
+    if (!$("wf27-income")) return;
+    const fields = [
+      { param: "size", id: "wf27-size" },
+      { param: "income", id: "wf27-income" },
+      { param: "grade", id: "wf27-grade" },
+      { param: "rent", id: "wf27-rent" }
+    ];
+
+    function compute() {
+      return Calc.calcWelfare2027({
+        householdSize: Math.round(num("wf27-size", 1)),
+        recognizedIncome: Math.round(num("wf27-income") * 10000),
+        regionGrade: Math.round(num("wf27-grade", 1)),
+        actualRent: Math.round(num("wf27-rent") * 10000)
+      });
+    }
+
+    function update() {
+      const res = compute();
+      const ratioStr = Calc.formatPercent(res.medianRatio, 1);
+
+      setText("res-wf27-label", "예상 월 급여 합계 (" + res.householdSize + "인 · " + res.regionLabel + ")");
+      setText("res-wf27-main", Calc.formatWon(res.totalBenefit));
+      setText(
+        "res-wf27-sub",
+        "생계급여 " +
+          Calc.formatWon(res.livelihoodBenefit) +
+          " · 임차급여 " +
+          Calc.formatWon(res.housingBenefit) +
+          " (중위소득의 " +
+          ratioStr +
+          ")"
+      );
+
+      setText("res-wf27-median-th", "2027 기준중위소득 (" + res.householdSize + "인)");
+      setText("res-wf27-median", Calc.formatWon(res.medianIncome) + " (소득인정액 " + ratioStr + ")");
+
+      setText(
+        "res-wf27-live-line",
+        Calc.formatWon(res.livelihoodThreshold) +
+          (res.livelihoodEligible ? " · 기준 이하(대상 가능)" : " · 기준 초과")
+      );
+      setText(
+        "res-wf27-house-line",
+        Calc.formatWon(res.housingThreshold) +
+          (res.housingEligible ? " · 기준 이하(대상 가능)" : " · 기준 초과")
+      );
+      setText("res-wf27-live", Calc.formatWon(res.livelihoodBenefit));
+
+      const rentCapText =
+        res.actualRent > 0
+          ? Calc.formatWon(res.rentCap) +
+            " (기준임대료 " +
+            Calc.formatWon(res.standardRent) +
+            " · 월세 " +
+            Calc.formatWon(res.actualRent) +
+            ")"
+          : "0원 (실제 월세 미입력 · 기준임대료 " + Calc.formatWon(res.standardRent) + ")";
+      setText("res-wf27-cap", rentCapText);
+
+      let burdenText = "0원";
+      if (!res.housingEligible) {
+        burdenText = "미대상 (주거급여 선정선 초과)";
+      } else if (res.actualRent <= 0) {
+        burdenText = "0원 (임차 월세 없음)";
+      } else if (res.excessIncome > 0) {
+        burdenText =
+          "− " +
+          Calc.formatWon(res.selfBurden) +
+          " ((" +
+          res.recognizedIncome.toLocaleString("ko-KR") +
+          "−" +
+          res.livelihoodThreshold.toLocaleString("ko-KR") +
+          ")×30%)";
+      } else {
+        burdenText = "0원 (생계급여 선정기준 이하)";
+      }
+      setText("res-wf27-burden", burdenText);
+
+      setText("res-wf27-house", Calc.formatWon(res.housingBenefit));
+      setText("res-wf27-total", Calc.formatWon(res.totalBenefit));
+
+      setText("res-wf27-quick-rent-th", "기준임대료 (" + res.regionGrade + "급지)");
+      const quickTbody = $("res-wf27-quick-tbody");
+      if (quickTbody && Calc.WELFARE_2027_TABLE) {
+        quickTbody.querySelectorAll("tr[data-wf-size]").forEach((tr) => {
+          const sz = Number(tr.getAttribute("data-wf-size"));
+          tr.classList.toggle("is-current", sz === res.householdSize);
+          const rentCell = tr.querySelector("td[data-wf-rent]");
+          if (rentCell && Calc.WELFARE_2027_TABLE[sz]) {
+            rentCell.textContent = Calc.formatWon(Calc.WELFARE_2027_TABLE[sz].standardRent[res.regionGrade]);
+          }
+        });
+      }
+
+      let noteMsg = "";
+      if (!res.housingEligible) {
+        noteMsg =
+          "월 소득인정액이 2027년 주거급여 선정기준(" +
+          Calc.formatWon(res.housingThreshold) +
+          ")을 넘어 생계·주거급여 모두 기준 초과입니다. 실제 소득인정액은 공제·재산 환산에 따라 달라질 수 있습니다.";
+      } else if (res.livelihoodEligible && res.actualRent > 0) {
+        noteMsg =
+          "생계급여와 주거급여 선정기준을 모두 충족합니다. 소득인정액이 생계급여 기준 이하라 임차급여 자기부담분은 없으며, " +
+          (res.housingRuleNote === "over_5x_rent"
+            ? "실제 월세가 기준임대료의 5배를 넘어 고시 제7조에 따라 최저지급액 1만 원으로 계산한 예상치입니다."
+            : res.housingRuleNote === "min_floor"
+              ? "산정액이 1만 원 미만이라 고시 제7조에 따라 최저지급액 1만 원으로 계산한 예상치입니다."
+              : "기준임대료와 실제 월세 중 작은 값 전액으로 계산한 예상치입니다.");
+      } else if (res.livelihoodEligible && res.actualRent <= 0) {
+        noteMsg =
+          "생계급여 선정기준 이하입니다. 실제 월세를 0원으로 넣어 임차급여는 0원이며, 자가 가구라면 집 수리비(수선유지급여) 대상 여부를 주민센터에서 확인할 수 있습니다.";
+      } else if (res.actualRent <= 0) {
+        noteMsg =
+          "주거급여 선정기준 이하입니다. 실제 월세를 입력하면 1~4급지 기준임대료와 자기부담분 30% 규칙을 반영한 예상 임차급여가 계산됩니다.";
+      } else if (res.housingRuleNote === "over_5x_rent") {
+        noteMsg =
+          "주거급여 선정기준 이하이지만 실제 월세가 기준임대료의 5배를 넘어, 「주거급여 실시에 관한 고시」 제7조 제1항 제3호에 따라 최저지급액 10,000원으로 계산한 예상치입니다.";
+      } else if (res.housingRuleNote === "min_floor") {
+        noteMsg =
+          "주거급여 선정기준 이하이나 초과 소득 30% 자기부담분을 뺀 금액이 1만 원 미만이라, 「주거급여 실시에 관한 고시」 제7조 제5항에 따라 최저지급액 10,000원으로 계산한 예상치입니다.";
+      } else {
+        noteMsg =
+          "생계급여 기준(" +
+          Calc.formatWon(res.livelihoodThreshold) +
+          ")은 넘지만 주거급여 기준(" +
+          Calc.formatWon(res.housingThreshold) +
+          ") 이하입니다. 임차급여 상한(" +
+          Calc.formatWon(res.rentCap) +
+          ")에서 초과 소득의 30%인 자기부담분을 뺀 예상치입니다.";
+      }
+      setNote("res-wf27-note", noteMsg);
+    }
+
+    restoreParams(fields);
+    bindInputs(fields.map((f) => f.id), update);
+    bindPresets("#wf27-income-presets", "wf27-income", update);
+    bindPresets("#wf27-rent-presets", "wf27-rent", update);
+    bindShareActions("wf27", {
+      title: "세금계산기 · 2027 생계·주거급여 모의계산 결과",
+      filename: "세금계산기-2027생계주거급여.png",
+      fields,
+      getSummary: () => {
+        const res = compute();
+        return (
+          "[세금계산기 2027 생계·주거급여] " +
+          res.householdSize +
+          "인 " +
+          res.regionLabel +
+          " · 소득인정액 " +
+          val("wf27-income") +
+          "만 · 월세 " +
+          val("wf27-rent") +
+          "만 → 생계 " +
+          Calc.formatWon(res.livelihoodBenefit) +
+          " + 임차 " +
+          Calc.formatWon(res.housingBenefit) +
+          " = 월 " +
+          Calc.formatWon(res.totalBenefit)
+        );
+      }
+    });
+    update();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initYearEndTax();
     initCoupleTax();
@@ -1168,5 +1335,6 @@
     initCoupleAllocation();
     initRetirementTax();
     initPension2027();
+    initWelfare2027();
   });
 })();
