@@ -1042,6 +1042,8 @@
       const rel = val("gift-relation", "adultChild");
       const mbRow = $("gift-marriage-field");
       if (mbRow) mbRow.hidden = !["adultChild", "minorChild", "adultGrandchild", "minorGrandchild"].includes(rel);
+      const mbUsedWrap = $("gift-marriage-used-wrap");
+      if (mbUsedWrap) mbUsedWrap.hidden = !checked("gift-marriage");
       const res = compute();
       setText("res-gift-final", Calc.formatWon(res.finalTax));
       setText("res-gift-sub", "신고세액공제 3% 적용 · 실효세율 " + Calc.formatPercent(res.effectiveRate, 1));

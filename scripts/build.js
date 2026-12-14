@@ -635,7 +635,7 @@ function renderLayout({
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />
   <meta name="twitter:image:alt" content="${escapeHtml(ogImageAlt)}" />
-  <link rel="stylesheet" href="/assets/styles.css?v=20261203" />
+  <link rel="stylesheet" href="/assets/styles.css?v=20261214" />
   ${ga4Head}
   ${clarityHead}
   ${adsenseHead}
@@ -745,7 +745,7 @@ function renderLayout({
   <script src="/assets/wage-tax-table-2026.js"></script>
   <script src="/assets/calculators.js"></script>
   <script src="/assets/calculators-ext.js"></script>
-  <script src="/assets/app.js?v=20261203"></script>
+  <script src="/assets/app.js?v=20261214"></script>
   <script src="/assets/app-ext.js"></script>
 </body>
 </html>`;
@@ -1011,6 +1011,8 @@ function buildSalaryPages() {
     }
   ];
 
+  const sample5000 = Calc.calcSalary(5000 * 10000, DATA.salary.defaultNonTaxableMonthly, 1, DATA);
+
   writePage(
     "/salary/",
     renderLayout({
@@ -1028,7 +1030,7 @@ function buildSalaryPages() {
             <h1>${DATA.year} 연봉 실수령액 계산기</h1>
             <span class="meta-tag">기준 ${DATA.updatedAt}</span>
           </div>
-          <p class="subtitle">연봉을 넣으면 4대보험과 근로소득세를 뺀 월 실수령액을 계산합니다.</p>
+          <p class="subtitle salary-quick-summary">연봉 5,000만 원이면 월 실수령 약 <strong>${Calc.formatWon(sample5000.monthlyNet)}</strong><span class="nowrap">(기준 ${DATA.updatedAt})</span></p>
         </header>
         ${renderSalaryWidget(5000)}
         ${renderAdSlot("calcMid")}
@@ -2840,7 +2842,7 @@ function buildWeeklyHolidayPages() {
 function renderGiftTaxWidget(defaultAmountManwon, defaultRelation) {
   const res = Calc.calcGiftTax(defaultAmountManwon * 10000, defaultRelation, DATA);
   return `
-    <section class="calc-grid" aria-label="증여세 계산기">
+    <section class="calc-grid gift-calc-grid" aria-label="증여세 계산기">
       <div class="sheet">
         <h2 class="sheet-title">증여 조건</h2>
         <div class="field">
@@ -2872,8 +2874,10 @@ function renderGiftTaxWidget(defaultAmountManwon, defaultRelation) {
             <input id="gift-marriage" type="checkbox" />
             <span>혼인·출산 증여재산공제 (평생 1억 원)<small class="checkbox-hint">혼인신고일 전후 2년 또는 자녀 출생일부터 2년 이내</small></span>
           </label>
-          <label for="gift-marriage-used">이미 사용한 혼인·출산 공제액</label>
-          <div class="input-wrap"><input id="gift-marriage-used" type="number" min="0" max="10000" step="500" value="0" /><span class="input-unit">만 원</span></div>
+          <div class="sub-field" id="gift-marriage-used-wrap" hidden>
+            <label for="gift-marriage-used">이미 사용한 혼인·출산 공제액</label>
+            <div class="input-wrap"><input id="gift-marriage-used" type="number" min="0" max="10000" step="500" value="0" /><span class="input-unit">만 원</span></div>
+          </div>
         </div>
         <details class="calc-details">
           <summary>10년 내 이전 증여가 있는 경우</summary>
@@ -2886,7 +2890,6 @@ function renderGiftTaxWidget(defaultAmountManwon, defaultRelation) {
             <div class="input-wrap"><input id="gift-prior-tax" type="number" min="0" step="10" value="0" /><span class="input-unit">만 원</span></div>
           </div>
         </details>
-        <p class="calc-note">증여재산공제는 받는 사람을 기준으로, 주는 사람 그룹마다 10년에 한 번만 적용됩니다. 과세표준이 50만 원 미만이면 세금이 없습니다.</p>
       </div>
       <div class="sheet receipt">
         <h2 class="sheet-title">증여세 산출 (자진신고 3% 반영)</h2>
@@ -2908,6 +2911,7 @@ function renderGiftTaxWidget(defaultAmountManwon, defaultRelation) {
           </tbody>
         </table>
         ${renderResultActions("gift")}
+        <p class="calc-note">증여재산공제는 받는 사람을 기준으로, 주는 사람 그룹마다 10년에 한 번만 적용됩니다. 과세표준이 50만 원 미만이면 세금이 없습니다.</p>
       </div>
     </section>
   `;
