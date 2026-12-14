@@ -1485,7 +1485,7 @@ function buildFreelancerPages() {
 }
 
 /* 3. OVERSEAS STOCK TAX */
-function renderStockTaxWidget(defaultProfitManwon) {
+function renderStockTaxWidget(defaultProfitManwon, showYearEndJump = false) {
   const res = Calc.calcOverseasStockTax(defaultProfitManwon * 10000, 0, DATA);
   return `
     <section class="calc-grid" aria-label="해외주식 양도소득세 계산기">
@@ -1543,7 +1543,8 @@ function renderStockTaxWidget(defaultProfitManwon) {
         <div class="result-summary">
           <div class="result-label">5월 납부 예상 세액</div>
           <div class="result-main num" id="res-stock-tax">${Calc.formatWon(res.totalTax)}</div>
-          <div class="result-sub num" id="res-stock-sub">세후 순수익 ${Calc.formatWon(res.afterTaxProfit)} · 실효세율 ${Calc.formatPercent(res.effectiveRate, 1)}</div>
+          <div class="result-sub num" id="res-stock-sub">세후 순수익 ${Calc.formatWon(res.afterTaxProfit)} · 실효세율 ${Calc.formatPercent(res.effectiveRate, 1)}</div>${showYearEndJump ? `
+          <div class="lh-jump-row"><a class="lh-jump-link" href="#year-end-loss-harvesting">연말 손실 매도로 세금 줄이기 계산 ↓</a></div>` : ""}
         </div>
         <table class="breakdown-table">
           <tbody>
@@ -1642,7 +1643,7 @@ function renderStockLossHarvestingSection(defaultProfitManwon, defaultLossManwon
       </div>
       <div class="lh-notice-box" role="note" aria-label="결제일 및 세무 판단 안내">
         <ul class="lh-notice-list">
-          <li><strong>결제일 기준 확인:</strong> 올해 손익에 들어가려면 매도 주문일이 아니라 <strong>결제일이 올해</strong>여야 합니다. 해외주식은 결제까지 영업일 며칠이 걸려 연말 마지막 매도일은 증권사 공지를 확인하세요.</li>
+          <li><strong>결제일 기준 확인:</strong> 올해 손익에 들어가려면 매도 주문일이 아니라 <strong>결제일이 올해</strong>여야 합니다. 해외주식은 결제까지 영업일 며칠이 걸려 연말 마지막 매도일은 증권사 공지를 확인하세요.<span class="lh-deadline-line"><strong>2026년 몫이 되는 미국 주식 마지막 매매:</strong> 현지 12월 29일(화)장, 한국 시간 12월 30일(수) 아침까지 체결분 → 국내 결제일 12월 31일(목). 마감 시각은 증권사마다 다름(예: 토스증권 12/30 오전 9시 50분). <a href="https://corp.tossinvest.com/ko/post?category=52&amp;id=26914&amp;type=notice" target="_blank" rel="noopener noreferrer">출처: 토스증권 공지 <span aria-hidden="true">↗</span></a></span></li>
           <li><strong>세무 판단 아님:</strong> 이 계산 결과는 단순 참고용 추정치이며 세무 판단이나 투자 조언이 아닙니다. 매도 후 재매수 여부나 개별 세무 적용은 국세청·세무 전문가 또는 이용 중인 증권사 안내를 확인하세요.</li>
         </ul>
       </div>
@@ -1704,7 +1705,7 @@ function buildStockTaxPages() {
           <h1>해외주식 양도소득세 계산기</h1>
           <p class="subtitle">1년 동안의 해외주식 매매 손익 양도세와 연말 손실 종목 매도(손익통산) 시 절세액을 계산합니다.</p>
         </header>
-        ${renderStockTaxWidget(1000)}
+        ${renderStockTaxWidget(1000, true)}
         ${renderStockLossHarvestingSection(1000, 500)}
         ${renderAdSlot("calcMid")}
         ${renderTaxTipsSection("stockTax")}
