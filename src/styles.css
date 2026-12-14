@@ -2320,6 +2320,46 @@ body.drawer-open {
   line-height: 1.55;
 }
 
+/* 해외주식 연말 손익통산 절세 블록 */
+.lh-calc-grid {
+  margin-top: 14px;
+  margin-bottom: 16px;
+}
+
+.result-main.is-saving {
+  color: var(--emerald);
+}
+
+.breakdown-table tr.total-row.saving-row th,
+.breakdown-table tr.total-row.saving-row td {
+  color: var(--emerald);
+}
+
+.lh-notice-box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 14px 16px;
+}
+
+.lh-notice-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.lh-notice-list li {
+  word-break: keep-all;
+}
+
+.lh-notice-list strong {
+  color: var(--ink);
+}
+
 @media (max-width: 440px) {
   .sheet {
     padding: 18px 14px;

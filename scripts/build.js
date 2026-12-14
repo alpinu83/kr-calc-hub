@@ -1562,6 +1562,94 @@ function renderStockTaxWidget(defaultProfitManwon) {
   `;
 }
 
+function renderStockLossHarvestingSection(defaultProfitManwon, defaultLossManwon) {
+  const res = Calc.calcOverseasStockLossHarvesting(defaultProfitManwon * 10000, defaultLossManwon * 10000, DATA);
+  const basicMan = Math.round(res.basicDeduction / 10000);
+  const totalRatePct = Math.round(res.totalTaxRate * 100);
+  const mainLabel =
+    res.neededLoss === 0
+      ? `기본공제(${basicMan}만 원) 이내 · 추가 절세 불필요`
+      : res.isLossShort
+        ? "현재 평가손실로 가능한 최대 절세액"
+        : `필요 손실 실현 시 줄어드는 세금 (${totalRatePct}%)`;
+  const mainSub =
+    res.neededLoss === 0
+      ? `올해 실현 이익이 기본공제 ${basicMan}만 원 이하로 예상 양도세가 0원입니다.`
+      : res.isLossShort
+        ? `필요 손실 ${Calc.formatWon(res.neededLoss)} 중 ${Calc.formatWon(res.realizableLoss)} 실현 기준 · 남은 예상 세금 ${Calc.formatWon(res.taxAfter)}`
+        : `손실 ${Calc.formatWon(res.neededLoss)} 실현 시 예상 양도세 0원 (전액 절감)`;
+  const statusText =
+    res.neededLoss === 0
+      ? `올해 실현 이익이 기본공제 ${basicMan}만 원 이하이므로 납부할 양도세가 없어 손실 종목을 추가로 매도할 필요가 없습니다.`
+      : res.isLossShort
+        ? `보유 평가손실(${Calc.formatWon(res.unrealizedLoss)})이 필요 손실(${Calc.formatWon(res.neededLoss)})보다 ${Calc.formatWon(res.lossShortfall)} 부족합니다. 보유 손실을 모두 실현하면 최대 ${Calc.formatWon(res.actualTaxSaving)}을 줄일 수 있고, 남은 예상 양도세는 ${Calc.formatWon(res.taxAfter)}입니다.`
+        : `보유 평가손실(${Calc.formatWon(res.unrealizedLoss)})이 충분합니다. ${Calc.formatWon(res.neededLoss)}만큼만 손실을 실현해도 이익이 ${basicMan}만 원 이하로 내려가 세금 ${Calc.formatWon(res.fullTaxSaving)}을 모두 줄일 수 있습니다.`;
+
+  return `
+    <section class="section-block" id="year-end-loss-harvesting" aria-label="연말 손실 종목 손익통산 절세 계산기">
+      <h2>연말 손익통산 절세 계산기 · 손실&nbsp;종목 얼마 팔면 세금이 줄어드나</h2>
+      <p>올해 이미 확정한 실현 이익이 있을 때, 보유 중인 평가손실 종목을 올해 안에 얼마나 매도하면 양도세(${totalRatePct}%, 지방소득세 포함)가 얼마 줄어드는지 바로 계산합니다.</p>
+      <div class="calc-grid lh-calc-grid">
+        <div class="sheet">
+          <h3 class="sheet-title">확정 이익 · 보유 평가손실 입력</h3>
+          <div class="field">
+            <label for="stock-lh-profit">올해 실현 이익 <span class="field-hint">이미 확정된 양도차익</span></label>
+            <div class="input-wrap">
+              <input id="stock-lh-profit" type="number" min="0" step="50" value="${defaultProfitManwon}" />
+              <span class="input-unit">만 원</span>
+            </div>
+            <div class="preset-row" id="stock-lh-profit-presets">
+              <button type="button" class="chip-btn" data-preset="500">500만</button>
+              <button type="button" class="chip-btn" data-preset="1000">1,000만</button>
+              <button type="button" class="chip-btn" data-preset="2000">2,000만</button>
+              <button type="button" class="chip-btn" data-preset="5000">5,000만</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="stock-lh-loss">보유 중 평가손실 금액 <span class="field-hint">매도 검토 중인 손실</span></label>
+            <div class="input-wrap">
+              <input id="stock-lh-loss" type="number" min="0" step="50" value="${defaultLossManwon}" />
+              <span class="input-unit">만 원</span>
+            </div>
+            <div class="preset-row" id="stock-lh-loss-presets">
+              <button type="button" class="chip-btn" data-preset="200">200만</button>
+              <button type="button" class="chip-btn" data-preset="500">500만</button>
+              <button type="button" class="chip-btn" data-preset="750">750만</button>
+              <button type="button" class="chip-btn" data-preset="1000">1,000만</button>
+            </div>
+          </div>
+          <p class="calc-note">기본공제 ${basicMan}만 원과 세율 ${totalRatePct}%(양도세 20% + 지방소득세 2%) 기준의 단순 산술 계산입니다.</p>
+        </div>
+
+        <div class="sheet receipt">
+          <h3 class="sheet-title">연말 손익통산 절세 결과</h3>
+          <div class="result-summary">
+            <div class="result-label" id="res-stock-lh-label">${mainLabel}</div>
+            <div class="result-main num is-saving" id="res-stock-lh-saving">${Calc.formatWon(res.actualTaxSaving)}</div>
+            <div class="result-sub num" id="res-stock-lh-sub">${mainSub}</div>
+          </div>
+          <table class="breakdown-table">
+            <tbody>
+              <tr><th>① ${basicMan}만 원 기본공제 넘는 이익</th><td id="res-stock-lh-excess">${Calc.formatWon(res.excessProfit)}</td></tr>
+              <tr><th>② 이익을 ${basicMan}만 원까지 낮추려면 실현할 손실</th><td id="res-stock-lh-needed">${Calc.formatWon(res.neededLoss)}</td></tr>
+              <tr><th>③ 필요 손실 실현 시 줄어드는 세금 (${totalRatePct}%, 지방세 포함)</th><td id="res-stock-lh-full-saving">${Calc.formatWon(res.fullTaxSaving)}</td></tr>
+              <tr class="total-row saving-row"><th>④ 평가손실 기준 가능한 최대 절세액</th><td id="res-stock-lh-max-saving">${Calc.formatWon(res.actualTaxSaving)}</td></tr>
+              <tr><th>손익통산 후 남은 예상 양도세</th><td id="res-stock-lh-remaining-tax">${Calc.formatWon(res.taxAfter)}</td></tr>
+            </tbody>
+          </table>
+          <div class="result-note" id="res-stock-lh-status">${statusText}</div>
+        </div>
+      </div>
+      <div class="lh-notice-box" role="note" aria-label="결제일 및 세무 판단 안내">
+        <ul class="lh-notice-list">
+          <li><strong>결제일 기준 확인:</strong> 올해 손익에 들어가려면 매도 주문일이 아니라 <strong>결제일이 올해</strong>여야 합니다. 해외주식은 결제까지 영업일 며칠이 걸려 연말 마지막 매도일은 증권사 공지를 확인하세요.</li>
+          <li><strong>세무 판단 아님:</strong> 이 계산 결과는 단순 참고용 추정치이며 세무 판단이나 투자 조언이 아닙니다. 매도 후 재매수 여부나 개별 세무 적용은 국세청·세무 전문가 또는 이용 중인 증권사 안내를 확인하세요.</li>
+        </ul>
+      </div>
+    </section>
+  `;
+}
+
 function buildStockTaxPages() {
   const list = DATA.pseo.stockTaxManwon;
   const matrixLinks = (current) => `
@@ -1591,6 +1679,10 @@ function buildStockTaxPages() {
       a: "양도소득 확정신고는 과세표준이 없거나 결손이 있어도 적용되는 것이 원칙(소득세법 제110조)이지만, 납부할 세액이 없으면 무신고 가산세는 사실상 발생하지 않습니다. 다음 해 5월 1~31일에 홈택스에서 신고합니다."
     },
     {
+      q: "연말에 손실 종목을 얼마나 팔아야 해외주식 양도세가 줄어드나요?",
+      a: "올해 확정된 실현 이익에서 기본공제 250만 원을 뺀 금액만큼 손실을 같은 해에 실현하면 과세표준이 0원이 되어 양도세(22%, 지방소득세 포함)가 발생하지 않습니다. 보유 중인 평가손실이 필요 손실보다 적다면 가능한 손실만큼만 실현해 손실 금액의 22%만큼 세금을 줄일 수 있습니다. 올해 손익에 들어가려면 결제일이 올해여야 하며, 해외주식은 결제까지 영업일 며칠이 걸려 연말 마지막 매도일은 증권사 공지를 확인해야 합니다. 이 내용은 단순 계산 참고용이며 세무 판단이 아닙니다."
+    },
+    {
       q: "가족에게 주식을 증여한 뒤 팔면 양도세가 줄어드나요?",
       a: "2025년부터 배우자·직계존비속에게 증여받은 주식을 1년 이내에 양도하면 증여자의 취득가액으로 양도차익을 계산(이월과세)하므로 절세 효과가 없습니다."
     }
@@ -1600,8 +1692,8 @@ function buildStockTaxPages() {
     "/stock-tax/",
     renderLayout({
       routePath: "/stock-tax/",
-      title: `해외주식 양도소득세 계산기 ${DATA.year} · 250만 공제 후 22% 계산`,
-      description: `해외주식 실현 이익과 손실만 넣으면 연 250만 원 기본공제 후 22% 양도세와 ${DATA.year}년 국내시장복귀계좌(RIA) 감면 세액을 바로 계산합니다.`,
+      title: `해외주식 양도소득세 계산기 ${DATA.year} · 250만 공제·연말 손익통산 절세`,
+      description: `해외주식 실현 이익과 손실로 연 250만 원 기본공제 후 22% 양도세와 연말 손익통산(손실 종목 매도) 시 줄어드는 세금, ${DATA.year}년 RIA 감면까지 바로 계산합니다.`,
       appendSiteName: false,
       activeNav: "stock-tax",
       priority: "0.9",
@@ -1610,9 +1702,10 @@ function buildStockTaxPages() {
       bodyHtml: `
         <header class="page-head">
           <h1>해외주식 양도소득세 계산기</h1>
-          <p class="subtitle">1년 동안의 해외주식 매매 손익으로 내야 할 양도소득세를 계산합니다.</p>
+          <p class="subtitle">1년 동안의 해외주식 매매 손익 양도세와 연말 손실 종목 매도(손익통산) 시 절세액을 계산합니다.</p>
         </header>
         ${renderStockTaxWidget(1000)}
+        ${renderStockLossHarvestingSection(1000, 500)}
         ${renderAdSlot("calcMid")}
         ${renderTaxTipsSection("stockTax")}
         ${renderAffiliateCard("stockTax")}

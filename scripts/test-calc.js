@@ -54,6 +54,42 @@ function runTests() {
   eq(Calc.calcOverseasStockTax(20000000, 0, null, { riaGain: 20000000, riaPeriod: "jul" }).totalTax, 330000, "RIA 80%");
   eq(Calc.calcOverseasStockTax(20000000, 0, null, { riaGain: 20000000, riaPeriod: "dec" }).totalTax, 1650000, "RIA 50%");
 
+  // 3-2. 해외주식 연말 손익통산(손실 종목 매도) 절세 계산 (4케이스)
+  // (1) 평가손실 부족: 이익 1,000만 · 평가손실 500만 → 필요 손실 750만 중 500만 실현, 최대 절세 110만 원(잔여 세금 55만 원)
+  const lhShort = Calc.calcOverseasStockLossHarvesting(10000000, 5000000);
+  eq(lhShort.excessProfit, 7500000, "연말 손익통산 1,000만·500만 공제 초과 이익 750만");
+  eq(lhShort.neededLoss, 7500000, "연말 손익통산 1,000만·500만 필요 손실 750만");
+  eq(lhShort.fullTaxSaving, 1650000, "연말 손익통산 필요 손실 전액 실현 시 절세 165만");
+  eq(lhShort.realizableLoss, 5000000, "연말 손익통산 실현 가능 손실 500만");
+  eq(lhShort.actualTaxSaving, 1100000, "연말 손익통산 평가손실 부족 시 최대 절세 110만");
+  eq(lhShort.taxAfter, 550000, "연말 손익통산 후 잔여 세금 55만");
+  eq(lhShort.lossShortfall, 2500000, "연말 손익통산 부족 손실 250만");
+  eq(lhShort.isLossShort, true, "연말 손익통산 손실 부족 플래그");
+
+  // (2) 평가손실 충분: 이익 1,000만 · 평가손실 1,000만 → 필요 손실 750만만 실현, 절세 165만 원(세금 0원)
+  const lhFull = Calc.calcOverseasStockLossHarvesting(10000000, 10000000);
+  eq(lhFull.neededLoss, 7500000, "연말 손익통산 충분 케이스 필요 손실 750만");
+  eq(lhFull.realizableLoss, 7500000, "연말 손익통산 충분 케이스 실현 손실은 필요분 750만까지만");
+  eq(lhFull.actualTaxSaving, 1650000, "연말 손익통산 충분 케이스 절세 165만 전액");
+  eq(lhFull.taxAfter, 0, "연말 손익통산 충분 케이스 잔여 세금 0원");
+  eq(lhFull.isLossShort, false, "연말 손익통산 충분 케이스 부족 아님");
+
+  // (3) 기본공제 이하: 이익 200만 · 평가손실 500만 → 공제 초과 0원, 필요 손실 0원, 절세 0원
+  const lhExempt = Calc.calcOverseasStockLossHarvesting(2000000, 5000000);
+  eq(lhExempt.excessProfit, 0, "기본공제 이하 초과 이익 0원");
+  eq(lhExempt.neededLoss, 0, "기본공제 이하 필요 손실 0원");
+  eq(lhExempt.fullTaxSaving, 0, "기본공제 이하 전액 절세 0원");
+  eq(lhExempt.actualTaxSaving, 0, "기본공제 이하 최대 절세 0원");
+  eq(lhExempt.isLossShort, false, "기본공제 이하 부족 아님");
+
+  // (4) 평가손실 0원: 이익 500만 · 평가손실 0원 → 필요 손실 250만, 전액 절세 55만, 가능 절세 0원
+  const lhZeroLoss = Calc.calcOverseasStockLossHarvesting(5000000, 0);
+  eq(lhZeroLoss.neededLoss, 2500000, "손실 0원 케이스 필요 손실 250만");
+  eq(lhZeroLoss.fullTaxSaving, 550000, "손실 0원 케이스 전액 절세 55만");
+  eq(lhZeroLoss.actualTaxSaving, 0, "손실 0원 케이스 가능 절세 0원");
+  eq(lhZeroLoss.taxAfter, 550000, "손실 0원 케이스 잔여 세금 55만");
+  eq(lhZeroLoss.isLossShort, true, "손실 0원 케이스 부족 플래그");
+
   // 4. 주택 취득세
   eq(Calc.calcAcquisitionTax(500000000, 1, false).totalTax, 5500000, "5억 1주택");
   eq(Calc.calcAcquisitionTax(1000000000, 1, true).totalTax, 35000000, "10억 85㎡ 초과");

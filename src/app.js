@@ -702,6 +702,66 @@
     update();
   }
 
+  // 3-2. Overseas Stock Year-End Loss Harvesting
+  function initStockLossHarvesting() {
+    if (!$("stock-lh-profit")) return;
+
+    function update() {
+      const res = Calc.calcOverseasStockLossHarvesting(
+        num("stock-lh-profit") * 10000,
+        num("stock-lh-loss") * 10000
+      );
+
+      if (res.neededLoss === 0) {
+        setText("res-stock-lh-label", "기본공제(250만 원) 이내 · 추가 절세 불필요");
+        setText("res-stock-lh-saving", Calc.formatWon(0));
+        setText("res-stock-lh-sub", "올해 실현 이익이 기본공제 250만 원 이하로 예상 양도세가 0원입니다.");
+      } else if (res.isLossShort) {
+        setText("res-stock-lh-label", "현재 평가손실로 가능한 최대 절세액");
+        setText("res-stock-lh-saving", Calc.formatWon(res.actualTaxSaving));
+        setText(
+          "res-stock-lh-sub",
+          "필요 손실 " + Calc.formatWon(res.neededLoss) + " 중 " + Calc.formatWon(res.realizableLoss) + " 실현 기준 · 남은 예상 세금 " + Calc.formatWon(res.taxAfter)
+        );
+      } else {
+        setText("res-stock-lh-label", "필요 손실 실현 시 줄어드는 세금 (22%)");
+        setText("res-stock-lh-saving", Calc.formatWon(res.fullTaxSaving));
+        setText(
+          "res-stock-lh-sub",
+          "손실 " + Calc.formatWon(res.neededLoss) + " 실현 시 예상 양도세 0원 (전액 절감)"
+        );
+      }
+
+      setText("res-stock-lh-excess", Calc.formatWon(res.excessProfit));
+      setText("res-stock-lh-needed", Calc.formatWon(res.neededLoss));
+      setText("res-stock-lh-full-saving", Calc.formatWon(res.fullTaxSaving));
+      setText("res-stock-lh-max-saving", Calc.formatWon(res.actualTaxSaving));
+      setText("res-stock-lh-remaining-tax", Calc.formatWon(res.taxAfter));
+
+      if (res.neededLoss === 0) {
+        setNote(
+          "res-stock-lh-status",
+          "올해 실현 이익이 기본공제 250만 원 이하이므로 납부할 양도세가 없어 손실 종목을 추가로 매도할 필요가 없습니다."
+        );
+      } else if (res.isLossShort) {
+        setNote(
+          "res-stock-lh-status",
+          "보유 평가손실(" + Calc.formatWon(res.unrealizedLoss) + ")이 필요 손실(" + Calc.formatWon(res.neededLoss) + ")보다 " + Calc.formatWon(res.lossShortfall) + " 부족합니다. 보유 손실을 모두 실현하면 최대 " + Calc.formatWon(res.actualTaxSaving) + "을 줄일 수 있고, 남은 예상 양도세는 " + Calc.formatWon(res.taxAfter) + "입니다."
+        );
+      } else {
+        setNote(
+          "res-stock-lh-status",
+          "보유 평가손실(" + Calc.formatWon(res.unrealizedLoss) + ")이 충분합니다. " + Calc.formatWon(res.neededLoss) + "만큼만 손실을 실현해도 이익이 250만 원 이하로 내려가 세금 " + Calc.formatWon(res.fullTaxSaving) + "을 모두 줄일 수 있습니다."
+        );
+      }
+    }
+
+    bindInputs(["stock-lh-profit", "stock-lh-loss"], update);
+    bindPresets("#stock-lh-profit-presets", "stock-lh-profit", update);
+    bindPresets("#stock-lh-loss-presets", "stock-lh-loss", update);
+    update();
+  }
+
   // 4. Real Estate Acquisition Tax
   function initRealEstate() {
     if (!$("re-price")) return;
@@ -1172,6 +1232,7 @@
     initSalary();
     initFreelancer();
     initStockTax();
+    initStockLossHarvesting();
     initRealEstate();
     initJeonse();
     initSeverance();
