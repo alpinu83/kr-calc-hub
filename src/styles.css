@@ -1029,7 +1029,11 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
   color: #1e3a8a;
 }
 .calc-details[open] summary { margin-bottom: 12px; }
-.field[hidden] { display: none; }
+.calc-details:last-child { margin-bottom: 0; }
+.field[hidden],
+.sub-field[hidden] { display: none; }
+.sub-field { margin-top: 10px; }
+.nowrap { white-space: nowrap; }
 .field .checkbox-row + .checkbox-row { margin-top: 8px; }
 
 /* 공식 사이트 바로가기 */
@@ -2188,6 +2192,10 @@ body.drawer-open {
     font-size: 0.72rem;
     padding: 3px 8px;
   }
+  .page-head .salary-quick-summary {
+    font-size: 0.87rem;
+    letter-spacing: -0.02em;
+  }
   .home-search-wrap {
     margin-top: 10px;
   }
@@ -2241,6 +2249,28 @@ body.drawer-open {
   }
   .home-cat-head h2 {
     font-size: 0.96rem;
+  }
+  .gift-calc-grid {
+    gap: 14px;
+  }
+  .gift-calc-grid .sheet-title {
+    margin-bottom: 12px;
+  }
+  .gift-calc-grid .field {
+    margin-bottom: 14px;
+  }
+  .gift-calc-grid .field label {
+    margin-bottom: 5px;
+  }
+  .gift-calc-grid .preset-row {
+    margin-top: 7px;
+  }
+  .gift-calc-grid .checkbox-row {
+    padding: 10px 12px;
+  }
+  .gift-calc-grid .calc-details {
+    margin: 0;
+    padding: 9px 12px;
   }
 }
 
