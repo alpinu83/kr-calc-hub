@@ -246,7 +246,8 @@ function verify() {
     if (coreHubs20.includes(p)) {
       const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
       const faqLd = ld.find((n) => n["@type"] === "FAQPage");
-      assert(faqLd && faqLd.mainEntity && faqLd.mainEntity.length >= 3 && faqLd.mainEntity.length <= 5, `Core hub /${p}/ must have 3-5 FAQs in FAQPage JSON-LD, got ${faqLd && faqLd.mainEntity && faqLd.mainEntity.length}`);
+      const maxFaq = p === "stock-tax" ? 6 : 5;
+      assert(faqLd && faqLd.mainEntity && faqLd.mainEntity.length >= 3 && faqLd.mainEntity.length <= maxFaq, `Core hub /${p}/ must have 3-${maxFaq} FAQs in FAQPage JSON-LD, got ${faqLd && faqLd.mainEntity && faqLd.mainEntity.length}`);
     }
   }
   // 서치콘솔 노출 상위 페이지 제목 개선 검증
@@ -279,6 +280,17 @@ function verify() {
   const p27Html = fs.readFileSync(path.join(DIST, "pension/2027-contribution/index.html"), "utf8");
   assert(p27Html.includes("150,000원") && p27Html.includes("142,500원"), "/pension/2027-contribution/ must render 300만원 2026→2027 check");
   assert(p27Html.includes("미확정") && p27Html.includes("12개월 환산") && p27Html.includes("659만"), "/pension/2027-contribution/ missing required statutory notices");
+
+  // 해외주식 연말 손익통산 절세 블록 검증
+  const stockHtml = fs.readFileSync(path.join(DIST, "stock-tax/index.html"), "utf8");
+  assert(stockHtml.includes("<title>해외주식 양도소득세 계산기 2026 · 250만 공제·연말 손익통산 절세</title>"), "/stock-tax/ title must include 연말 손익통산");
+  assert(stockHtml.includes('id="year-end-loss-harvesting"'), "/stock-tax/ missing year-end loss harvesting block");
+  assert(stockHtml.includes("7,500,000원") && stockHtml.includes("1,650,000원") && stockHtml.includes("1,100,000원"), "/stock-tax/ missing default loss harvesting numbers");
+  assert(stockHtml.includes("결제일이 올해") && stockHtml.includes("증권사 공지"), "/stock-tax/ missing settlement date notice");
+  assert(stockHtml.includes("세무 판단"), "/stock-tax/ missing non-tax-advice notice");
+  const stockLd = JSON.parse(stockHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const stockFaqLd = stockLd.find((n) => n["@type"] === "FAQPage");
+  assert(stockFaqLd && stockFaqLd.mainEntity.some((q) => q.name.includes("손실 종목")), "/stock-tax/ FAQPage JSON-LD missing year-end loss harvesting FAQ");
 
   // 모바일 상단 메뉴 간소화 · 전체 드로어 · 홈 검색/분야 탭 검증
   assert(homeHtml.includes('id="menu-toggle-btn"') && homeHtml.includes('id="site-drawer"'), "Home missing full-menu drawer controls");

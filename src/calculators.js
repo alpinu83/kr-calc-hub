@@ -366,6 +366,43 @@ function validateEnum(value, allowed, name) {
     };
   }
 
+  /**
+   * 3-2. 해외주식 연말 손익통산(손실 종목 매도) 절세 계산기
+   * 기존 해외주식 기본공제(250만 원)·세율(22%, 지방소득세 포함)을 그대로 재사용.
+   */
+  function calcOverseasStockLossHarvesting(realizedProfitWon, unrealizedLossWon, ratesInput) {
+    const r = pick(ratesInput, "overseasStock");
+    const realizedProfit = Math.max(0, Number(realizedProfitWon) || 0);
+    const unrealizedLoss = Math.max(0, Number(unrealizedLossWon) || 0);
+
+    const before = calcOverseasStockTax(realizedProfit, 0, ratesInput);
+    const excessProfit = Math.max(0, realizedProfit - r.basicDeduction);
+    const neededLoss = excessProfit;
+    const fullTaxSaving = before.totalTax;
+
+    const realizableLoss = Math.min(neededLoss, unrealizedLoss);
+    const after = calcOverseasStockTax(realizedProfit, realizableLoss, ratesInput);
+    const actualTaxSaving = Math.max(0, before.totalTax - after.totalTax);
+    const lossShortfall = Math.max(0, neededLoss - unrealizedLoss);
+    const isLossShort = neededLoss > 0 && unrealizedLoss < neededLoss;
+
+    return {
+      realizedProfit,
+      unrealizedLoss,
+      basicDeduction: r.basicDeduction,
+      totalTaxRate: r.totalTaxRate,
+      excessProfit,
+      neededLoss,
+      fullTaxSaving,
+      realizableLoss,
+      actualTaxSaving,
+      lossShortfall,
+      isLossShort,
+      taxBefore: before.totalTax,
+      taxAfter: after.totalTax
+    };
+  }
+
   /** 주택 유상취득 표준세율(지방세법 제11조 제1항 제8호): 6억 이하 1%, 6억~9억 산식(소수점 넷째자리), 9억 초과 3% */
   function standardHousingRate(price) {
     if (price <= 600000000) return 0.01;
@@ -754,6 +791,7 @@ function validateEnum(value, allowed, name) {
     calcSalary,
     calcFreelancer,
     calcOverseasStockTax,
+    calcOverseasStockLossHarvesting,
     calcAcquisitionTax,
     calcJeonseToWolse,
     calcSeverance,
