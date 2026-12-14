@@ -287,6 +287,20 @@ function verify() {
   assert(stockHtml.includes('id="year-end-loss-harvesting"'), "/stock-tax/ missing year-end loss harvesting block");
   assert(stockHtml.includes("7,500,000원") && stockHtml.includes("1,650,000원") && stockHtml.includes("1,100,000원"), "/stock-tax/ missing default loss harvesting numbers");
   assert(stockHtml.includes("결제일이 올해") && stockHtml.includes("증권사 공지"), "/stock-tax/ missing settlement date notice");
+  assert(
+    stockHtml.includes('href="#year-end-loss-harvesting"') && stockHtml.includes("연말 손실 매도로 세금 줄이기 계산"),
+    "/stock-tax/ missing year-end loss harvesting jump link"
+  );
+  assert(
+    stockHtml.replace(/&nbsp;|\u00a0/g, " ").includes("12월 29일(화)장") &&
+      stockHtml.replace(/&nbsp;|\u00a0/g, " ").includes("12월 30일(수)") &&
+      stockHtml.replace(/&nbsp;|\u00a0/g, " ").includes("12월 31일(목)") &&
+      stockHtml.replace(/&nbsp;|\u00a0/g, " ").includes("오전 9시 50분") &&
+      stockHtml.includes("https://corp.tossinvest.com/ko/post?category=52&amp;id=26914&amp;type=notice"),
+    "/stock-tax/ missing 2026 US stock last sell date or Toss Invest source link"
+  );
+  const stockSubHtml = fs.readFileSync(path.join(DIST, "stock-tax/1000-manwon/index.html"), "utf8");
+  assert(!stockSubHtml.includes('href="#year-end-loss-harvesting"'), "/stock-tax/1000-manwon/ must not include broken #year-end-loss-harvesting anchor");
   assert(stockHtml.includes("세무 판단"), "/stock-tax/ missing non-tax-advice notice");
   const stockLd = JSON.parse(stockHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   const stockFaqLd = stockLd.find((n) => n["@type"] === "FAQPage");

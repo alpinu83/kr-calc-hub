@@ -2351,6 +2351,35 @@ body.drawer-open {
 }
 
 /* 해외주식 연말 손익통산 절세 블록 */
+#year-end-loss-harvesting {
+  scroll-margin-top: 76px;
+}
+
+.lh-jump-row {
+  margin-top: 10px;
+}
+
+.lh-jump-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--blue-tint);
+  border: 1px solid var(--blue-border);
+  color: var(--blue);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.lh-jump-link:hover {
+  background: #dbeafe;
+  border-color: var(--blue);
+  color: var(--blue-hover);
+}
+
 .lh-calc-grid {
   margin-top: 14px;
   margin-bottom: 16px;
@@ -2388,6 +2417,24 @@ body.drawer-open {
 
 .lh-notice-list strong {
   color: var(--ink);
+}
+
+.lh-deadline-line {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink);
+}
+
+.lh-deadline-line a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lh-deadline-line a:hover {
+  color: var(--blue-hover);
 }
 
 @media (max-width: 440px) {
