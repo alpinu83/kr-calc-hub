@@ -95,6 +95,7 @@ function verify() {
     "eitc/dual-2500/index.html",
     "weekly-holiday/2027-minimum-wage/index.html",
     "pension/2027-contribution/index.html",
+    "welfare/2027-livelihood-housing/index.html",
     "guide/index.html",
     "guide/refund-decreased/index.html",
     "assets/styles.css",
@@ -175,6 +176,10 @@ function verify() {
     sitemap.includes(`<loc>${BASE_URL}/pension/2027-contribution/</loc>`),
     "Sitemap missing /pension/2027-contribution/"
   );
+  assert(
+    sitemap.includes(`<loc>${BASE_URL}/welfare/2027-livelihood-housing/</loc>`),
+    "Sitemap missing /welfare/2027-livelihood-housing/"
+  );
   const lastmodMatch = sitemap.match(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/);
   assert(lastmodMatch && lastmodMatch[1] >= "2026-12-02", `Expected fresh sitemap lastmod >= 2026-12-02, got ${lastmodMatch && lastmodMatch[1]}`);
   assert(!sitemap.includes("404.html"), "Sitemap must not include 404.html");
@@ -231,7 +236,8 @@ function verify() {
     "other-income", "holding-tax", "eitc",
     "year-end-tax/card-deduction", "year-end-tax/pension-irp", "year-end-tax/monthly-rent", "year-end-tax/child-credit",
     "year-end-tax/medical-deduction", "year-end-tax/education-deduction",
-    "year-end-tax/mid-year", "year-end-tax/couple-deduction", "severance/retirement-tax", "pension/2027-contribution"
+    "year-end-tax/mid-year", "year-end-tax/couple-deduction", "severance/retirement-tax", "pension/2027-contribution",
+    "welfare/2027-livelihood-housing"
   ];
   const coreHubs20 = basisPages.slice(0, 20);
   for (const p of basisPages) {
@@ -265,8 +271,8 @@ function verify() {
   const rentHtml = fs.readFileSync(path.join(DIST, "year-end-tax/monthly-rent/index.html"), "utf8");
   assert(rentHtml.includes("주말부부") && rentHtml.includes("1,400만"), "Missing weekend-couple and 2027 1,400만 reference note on /year-end-tax/monthly-rent/");
 
-  // 신설 연말정산·퇴직소득세 계산기 3종 + 2027 국민연금 보험료 계산기 검증 (사이트맵·FAQ·표·예상치·광고 슬롯 미추가)
-  for (const route of ["year-end-tax/mid-year/", "year-end-tax/couple-deduction/", "severance/retirement-tax/", "pension/2027-contribution/"]) {
+  // 신설 연말정산·퇴직소득세·국민연금·생계주거급여 계산기 검증 (사이트맵·FAQ·표·예상치·광고 슬롯 미추가)
+  for (const route of ["year-end-tax/mid-year/", "year-end-tax/couple-deduction/", "severance/retirement-tax/", "pension/2027-contribution/", "welfare/2027-livelihood-housing/"]) {
     const html = fs.readFileSync(path.join(DIST, route, "index.html"), "utf8");
     assert(!html.includes('content="noindex'), `/${route} must be indexable`);
     assert(sitemap.includes(`<loc>${BASE_URL}/${route}</loc>`), `Sitemap missing /${route}`);
@@ -280,6 +286,11 @@ function verify() {
   const p27Html = fs.readFileSync(path.join(DIST, "pension/2027-contribution/index.html"), "utf8");
   assert(p27Html.includes("150,000원") && p27Html.includes("142,500원"), "/pension/2027-contribution/ must render 300만원 2026→2027 check");
   assert(p27Html.includes("미확정") && p27Html.includes("12개월 환산") && p27Html.includes("659만"), "/pension/2027-contribution/ missing required statutory notices");
+  const wf27Html = fs.readFileSync(path.join(DIST, "welfare/2027-livelihood-housing/index.html"), "utf8");
+  assert(/<h1>2027[\s\u00a0]+생계급여 계산/.test(wf27Html) && wf27Html.includes("<title>2027 생계급여 계산"), "/welfare/2027-livelihood-housing/ title and h1 must start with 2027 생계급여 계산");
+  assert(wf27Html.includes("res-wf27-quick-tbody") && wf27Html.includes("2,217,563원"), "/welfare/2027-livelihood-housing/ must show inline 2027 threshold quick table in result card");
+  assert(wf27Html.includes("313,660원") && wf27Html.includes("875,533원") && wf27Html.includes("1,313,300원") && wf27Html.includes("381,000원"), "/welfare/2027-livelihood-housing/ must render Seoul 1-person 110만·월세 45만 example");
+  assert(wf27Html.includes("https://www.bokjiro.go.kr/ssis-teu/twatbz/mkclAsis/mkclPage.do") && wf27Html.includes("재산 환산"), "/welfare/2027-livelihood-housing/ missing Bokjiro link and asset exclusion notice");
 
   // 해외주식 연말 손익통산 절세 블록 검증
   const stockHtml = fs.readFileSync(path.join(DIST, "stock-tax/index.html"), "utf8");

@@ -2973,6 +2973,7 @@ module.exports = function buildExtendedPages(ctx) {
       }
     ];
     const related = renderRelatedCalcs([
+      { title: "2027 생계급여 계산 · 주거급여 모의계산", desc: "1~7인 기준중위소득(1인 생계 875,533원·주거 1,313,300원)과 1~4급지 기준임대료 계산", href: "/welfare/2027-livelihood-housing/" },
       { title: "2026 연말정산 환급금 계산기", desc: "2026년 귀속 근로소득세 예상 환급금 자동 계산", href: "/year-end-tax/" },
       { title: "2026 자녀세액공제 계산기", desc: "자녀장려금과 중복 여부 및 25·55·95만 원 공제 확인", href: "/year-end-tax/child-credit/" },
       { title: "주휴수당 계산기", desc: "2026 최저시급 10,320원 기준 월급 환산", href: "/weekly-holiday/" }
@@ -4003,6 +4004,218 @@ module.exports = function buildExtendedPages(ctx) {
     );
   }
 
+  /* 25. 2027 생계·주거급여 모의계산기 (/welfare/2027-livelihood-housing/) */
+  function buildWelfare2027Page() {
+    const defRes = Calc.calcWelfare2027({
+      householdSize: 1,
+      recognizedIncome: 110 * 10000,
+      regionGrade: 1,
+      actualRent: 45 * 10000
+    });
+    const tableData = Calc.WELFARE_2027_TABLE;
+    const sizes = [1, 2, 3, 4, 5, 6, 7];
+
+    const thresholdTable = renderCompareTable({
+      title: "2027년 가구원수별 기준중위소득 · 생계(32%) · 주거(48%) 선정기준",
+      subtitle: "단위는 원/월입니다. 보건복지부고시 제2026-157호와 국토교통부고시 제2026-455호(2027.1.1 시행) 공식 금액입니다. 생계급여 선정기준액은 소득인정액이 0원일 때의 최대 급여액과 같습니다.",
+      headers: [
+        { label: "가구원 수" },
+        { label: "기준중위소득", num: true },
+        { label: "생계급여 (32%)", num: true },
+        { label: "주거급여 (48%)", num: true }
+      ],
+      rows: sizes.map((n) => ({
+        current: n === 1,
+        cells: [
+          `${n}인 가구`,
+          Calc.formatWon(tableData[n].median),
+          Calc.formatWon(tableData[n].livelihood),
+          Calc.formatWon(tableData[n].housing)
+        ]
+      }))
+    });
+
+    const standardRentTable = renderCompareTable({
+      title: "2027년 급지·가구원수별 임차급여 기준임대료",
+      subtitle: "단위는 원/월입니다. 1급지 서울, 2급지 경기·인천, 3급지 광역시·세종·수도권 외 특례시, 4급지 그 외 지역입니다. 국토교통부 고시에 따라 7인 가구는 6인 기준임대료를 그대로 씁니다.",
+      headers: [
+        { label: "가구원 수" },
+        { label: "1급지 (서울)", num: true },
+        { label: "2급지 (경기·인천)", num: true },
+        { label: "3급지 (광역시·세종 등)", num: true },
+        { label: "4급지 (그 외 지역)", num: true }
+      ],
+      rows: sizes.map((n) => ({
+        current: n === 1,
+        cells: [
+          n === 7 ? "7인 가구 (6인 기준)" : `${n}인 가구`,
+          Calc.formatWon(tableData[n].standardRent[1]),
+          Calc.formatWon(tableData[n].standardRent[2]),
+          Calc.formatWon(tableData[n].standardRent[3]),
+          Calc.formatWon(tableData[n].standardRent[4])
+        ]
+      }))
+    });
+
+    const faqs = [
+      {
+        q: "소득인정액이 생계급여 기준을 넘으면 주거급여는 얼마가 줄어드나요?",
+        a: "국토교통부 「주거급여 실시에 관한 고시」 제7조에 따라 소득인정액이 생계급여 선정기준(중위 32%)을 넘으면, 넘는 금액의 30%를 자기부담분으로 뺍니다. 예를 들어 서울 1인 가구의 소득인정액이 110만 원이고 월세가 45만 원이면, 기준임대료 381,000원에서 (1,100,000 − 875,533) × 30%를 뺀 뒤 10원 단위로 올려 313,660원이 나옵니다. 지급 대상인데 산정액이 1만 원 미만이면 최소 1만 원을 지급합니다."
+      },
+      {
+        q: "내 월 소득인정액을 모르면 이 계산기로 바로 알 수 있나요?",
+        a: "소득인정액은 월 소득에서 공제를 뺀 금액(소득평가액)에 집·예금·자동차 같은 재산을 월 소득으로 바꾼 값(재산의 소득환산액)을 더해 정합니다. 이 계산기는 이미 알고 있는 소득인정액만 넣도록 만들어 재산 환산은 계산하지 않습니다. 재산이 있거나 소득인정액을 아직 모른다면 복지로 모의계산이나 거주지 주민센터에서 확인해야 정확합니다."
+      },
+      {
+        q: "실제 월세가 기준임대료보다 적거나 보증금이 있으면 어떻게 보나요?",
+        a: "임차급여 상한은 지역 기준임대료와 실제임차료 중 작은 값으로 잡습니다. 월세가 기준임대료보다 적으면 실제 월세까지만 기준으로 삼고, 반대로 월세가 더 비싸면 기준임대료까지만 인정합니다. 전·월세 보증금이 있으면 연 4%를 12로 나눈 월 환산액이 실제임차료에 더해질 수 있어 실제 심사 금액과 조금 달라질 수 있습니다."
+      },
+      {
+        q: "7인 가구 기준임대료가 6인 가구와 같은 이유는 무엇인가요?",
+        a: "국토교통부고시 제2026-455호 기준임대료 표가 1~6인 가구 단위로 정해져 있고, 7인 이상 가구는 6인 가구 기준임대료를 그대로 적용한다는 주석이 붙어 있기 때문입니다. 다만 기준중위소득과 생계(32%)·주거(48%) 선정기준액은 7인 가구 별도 금액이 따로 적용됩니다."
+      }
+    ];
+
+    const related = renderRelatedCalcs([
+      { title: "2026 근로·자녀장려금 계산기", desc: "가구 유형·소득·재산 기준에 따른 연간 장려금 확인", href: "/eitc/" },
+      { title: "2026 월세 세액공제 계산기", desc: "무주택 직장인 연말정산 월세 환급액(15~17%) 계산", href: "/year-end-tax/monthly-rent/" },
+      { title: "전월세 전환율 계산기", desc: "보증금과 월세 전환 시 법정 상한(연 5.0%) 확인", href: "/jeonse/" },
+      { title: "2027 국민연금 보험료 계산기", desc: "요율 9.5%→10% 인상 시 내 월급 차액 비교", href: "/pension/2027-contribution/" }
+    ]);
+
+    writePage(
+      "/welfare/2027-livelihood-housing/",
+      renderLayout({
+        routePath: "/welfare/2027-livelihood-housing/",
+        title: "2027 생계급여 계산 · 주거급여 모의계산기 · 기준중위소득·기준임대료 반영",
+        description: "2027 생계급여 계산과 주거급여 모의계산을 한 번에 확인합니다. 2027년 1~7인 기준중위소득(1인 생계 875,533원·주거 1,313,300원), 1~4급지 기준임대료, 자기부담분 30% 규칙을 반영했습니다.",
+        appendSiteName: false,
+        activeNav: "eitc",
+        priority: "0.9",
+        breadcrumbs: [
+          { label: "홈", href: "/" },
+          { label: "근로·지원금", href: "/eitc/" },
+          { label: "2027 생계급여 계산 · 주거급여", href: "/welfare/2027-livelihood-housing/" }
+        ],
+        featureList: [
+          "2027년 1~7인 가구 기준중위소득과 생계(32%)·주거(48%) 선정선 즉시 비교",
+          "예상 생계급여(선정기준액 − 소득인정액)와 1~4급지 기준임대료 기반 임차급여 동시 계산",
+          "국토부 「주거급여 실시에 관한 고시」 제7조 자기부담분 30% 차감·10원 단위 올림 반영"
+        ],
+        faqs,
+        bodyHtml: `
+          <header class="page-head">
+            <div class="page-head-row">
+              <h1>2027 생계급여 계산 · 주거급여 모의계산기</h1>
+              <span class="meta-tag">복지부고시 2026-157 · 국토부고시 2026-455</span>
+            </div>
+            <p class="subtitle">가구원 수와 알고 있는 월 소득인정액, 거주 급지, 실제 월세를 넣으면 2027년 생계급여(1인 875,533원)·주거급여(1인 1,313,300원) 선정선과 예상 월 급여가 바로 나옵니다.</p>
+          </header>
+
+          <section class="calc-grid" aria-label="2027 생계·주거급여 모의계산기">
+            <div class="sheet">
+              <h2 class="sheet-title">가구 · 소득인정액 · 월세 입력</h2>
+              <div class="field">
+                <label for="wf27-size">가구원 수</label>
+                <select id="wf27-size">
+                  <option value="1" selected>1인 가구 (생계 875,533원 · 주거 1,313,300원)</option>
+                  <option value="2">2인 가구 (생계 1,433,806원 · 주거 2,150,710원)</option>
+                  <option value="3">3인 가구 (생계 1,829,789원 · 주거 2,744,684원)</option>
+                  <option value="4">4인 가구 (생계 2,217,563원 · 주거 3,326,345원)</option>
+                  <option value="5">5인 가구 (생계 2,580,166원 · 주거 3,870,249원)</option>
+                  <option value="6">6인 가구 (생계 2,921,344원 · 주거 4,382,016원)</option>
+                  <option value="7">7인 가구 (생계 3,248,853원 · 주거 4,873,279원)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wf27-income">월 소득인정액 (이미 알고 있는 값)</label>
+                <div class="input-wrap"><input id="wf27-income" type="number" min="0" step="1" value="110" /><span class="input-unit">만 원</span></div>
+                <div class="preset-row" id="wf27-income-presets">
+                  <button type="button" class="chip-btn" data-preset="0">0만</button>
+                  <button type="button" class="chip-btn" data-preset="60">60만</button>
+                  <button type="button" class="chip-btn" data-preset="110">110만</button>
+                  <button type="button" class="chip-btn" data-preset="150">150만</button>
+                  <button type="button" class="chip-btn" data-preset="220">220만</button>
+                  <button type="button" class="chip-btn" data-preset="300">300만</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="wf27-grade">거주 급지 (임차급여 기준임대료)</label>
+                <select id="wf27-grade">
+                  <option value="1" selected>1급지 · 서울</option>
+                  <option value="2">2급지 · 경기·인천</option>
+                  <option value="3">3급지 · 광역시·세종·수도권 외 특례시</option>
+                  <option value="4">4급지 · 그 외 지역</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="wf27-rent">실제 월세 (자가·무료임차면 0)</label>
+                <div class="input-wrap"><input id="wf27-rent" type="number" min="0" step="1" value="45" /><span class="input-unit">만 원</span></div>
+                <div class="preset-row" id="wf27-rent-presets">
+                  <button type="button" class="chip-btn" data-preset="0">0만(자가)</button>
+                  <button type="button" class="chip-btn" data-preset="25">25만</button>
+                  <button type="button" class="chip-btn" data-preset="35">35만</button>
+                  <button type="button" class="chip-btn" data-preset="45">45만</button>
+                  <button type="button" class="chip-btn" data-preset="60">60만</button>
+                </div>
+              </div>
+              <p class="calc-note">재산 환산이나 근로소득 공제는 별도로 계산하지 않고, 입력한 월 소득인정액 그대로 2027년 공식 기준표와 대조합니다. 입력값은 서버로 보내지 않습니다.</p>
+            </div>
+            <div class="sheet receipt">
+              <h2 class="sheet-title">2027 예상 생계·임차급여 결과</h2>
+              <div class="result-summary">
+                <div class="result-label" id="res-wf27-label">예상 월 급여 합계 (1인 · 1급지 서울)</div>
+                <div class="result-main num" id="res-wf27-main">${Calc.formatWon(defRes.totalBenefit)}</div>
+                <div class="result-sub num" id="res-wf27-sub">생계급여 ${Calc.formatWon(defRes.livelihoodBenefit)} · 임차급여 ${Calc.formatWon(defRes.housingBenefit)} (중위소득의 ${Calc.formatPercent(defRes.medianRatio, 1)})</div>
+                <p class="result-note" id="res-wf27-note">생계급여 기준(875,533원)은 넘지만 주거급여 기준(1,313,300원) 이하입니다. 기준임대료(381,000원)에서 초과 소득의 30%인 자기부담분을 뺀 예상치입니다.</p>
+              </div>
+              <table class="breakdown-table">
+                <tbody>
+                  <tr><th id="res-wf27-median-th">2027 기준중위소득 (1인)</th><td id="res-wf27-median" class="wrap-cell">${Calc.formatWon(defRes.medianIncome)} (소득인정액 ${Calc.formatPercent(defRes.medianRatio, 1)})</td></tr>
+                  <tr><th>생계급여 선정기준 (32%)</th><td id="res-wf27-live-line" class="wrap-cell">${Calc.formatWon(defRes.livelihoodThreshold)} · 기준 초과</td></tr>
+                  <tr><th>주거급여 선정기준 (48%)</th><td id="res-wf27-house-line" class="wrap-cell">${Calc.formatWon(defRes.housingThreshold)} · 기준 이하(대상 가능)</td></tr>
+                  <tr><th>예상 월 생계급여</th><td id="res-wf27-live">${Calc.formatWon(defRes.livelihoodBenefit)}</td></tr>
+                  <tr><th>임차급여 상한 (기준임대료·월세 중 작은 값)</th><td id="res-wf27-cap" class="wrap-cell">${Calc.formatWon(defRes.rentCap)} (기준임대료 ${Calc.formatWon(defRes.standardRent)} · 월세 ${Calc.formatWon(defRes.actualRent)})</td></tr>
+                  <tr><th>임차급여 자기부담분 (초과분 30%)</th><td id="res-wf27-burden" class="wrap-cell">− ${Calc.formatWon(defRes.selfBurden)} ((1,100,000−875,533)×30%)</td></tr>
+                  <tr><th>예상 월 임차급여 (주거급여)</th><td id="res-wf27-house">${Calc.formatWon(defRes.housingBenefit)}</td></tr>
+                  <tr class="total-row"><th>예상 월 급여 합계</th><td id="res-wf27-total">${Calc.formatWon(defRes.totalBenefit)}</td></tr>
+                </tbody>
+              </table>
+              <div class="compare-table-wrap" style="margin-top:14px;">
+                <table class="compare-table compact-table" aria-label="2027 가구별 생계·주거급여 선정기준 요약표">
+                  <thead>
+                    <tr>
+                      <th>2027 가구</th>
+                      <th class="num-col">생계 (32%)</th>
+                      <th class="num-col">주거 (48%)</th>
+                      <th class="num-col" id="res-wf27-quick-rent-th">기준임대료 (1급지)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="res-wf27-quick-tbody">
+                    ${[1, 2, 3, 4]
+                      .map(
+                        (n) =>
+                          `<tr data-wf-size="${n}"${n === 1 ? ' class="is-current"' : ""}><td>${n}인</td><td class="num-col">${Calc.formatWon(tableData[n].livelihood)}</td><td class="num-col">${Calc.formatWon(tableData[n].housing)}</td><td class="num-col" data-wf-rent="${n}">${Calc.formatWon(tableData[n].standardRent[1])}</td></tr>`
+                      )
+                      .join("\n                    ")}
+                  </tbody>
+                </table>
+              </div>
+              <p class="calc-note">재산 환산은 계산하지 않습니다. <strong>재산이 있으면 <a href="https://www.bokjiro.go.kr/ssis-teu/twatbz/mkclAsis/mkclPage.do" target="_blank" rel="noopener noreferrer">복지로 모의계산</a> · 주민센터 확인</strong>이 필요합니다. 실제 지급액은 부양의무자·보증금 환산액·가구 특성에 따라 달라질 수 있는 예상치입니다(5~7인 기준표는 아래 참고).</p>
+              ${renderResultActions("wf27")}
+            </div>
+          </section>
+
+          ${thresholdTable}
+          ${standardRentTable}
+          ${renderOfficialLinks("welfare2027")}
+          ${related}
+          ${renderFaqSection(faqs)}
+        `
+      })
+    );
+  }
+
   buildYearEndTaxPages();
   buildCoupleTaxPage();
   buildBusinessTaxPages();
@@ -4018,4 +4231,5 @@ module.exports = function buildExtendedPages(ctx) {
   buildCoupleDeductionPage();
   buildRetirementTaxPage();
   buildPension2027Page();
+  buildWelfare2027Page();
 };

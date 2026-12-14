@@ -540,7 +540,66 @@ function runTests() {
   const pZero = Calc.calcPension2027({ memberType: "workplace", monthlyIncome: 0 });
   eq(pZero.y2027.employee, 0, "소득 0원 시 보험료 0원");
 
-  console.log("All 24 calculator unit tests + statutory edge-case guards passed! (2026/2027 verified)");
+  // 26. 2027 생계·주거급여 모의계산기 손계산 대조 테스트 (보건복지부고시 제2026-157호, 국토교통부고시 제2026-455호, 주거급여 실시에 관한 고시 제7조)
+  // (1) 예시 1 (패킷 지정): 서울(1급지) 1인, 소득인정액 110만, 월세 45만
+  //     생계선 875,533원 초과 → 생계 0원
+  //     주거선 1,313,300원 이하 → 기준임대료 381,000 - (1,100,000 - 875,533) * 30% = 381,000 - 67,340.1 = 313,659.9 → 10원 단위 올림 313,660원
+  const w1 = Calc.calcWelfare2027({ householdSize: 1, recognizedIncome: 1100000, regionGrade: 1, actualRent: 450000 });
+  eq(w1.medianIncome, 2736042, "1인 기준중위소득 2,736,042원");
+  eq(w1.livelihoodThreshold, 875533, "1인 생계급여 선정기준 875,533원");
+  eq(w1.housingThreshold, 1313300, "1인 주거급여 선정기준 1,313,300원");
+  eq(w1.standardRent, 381000, "1급지 1인 기준임대료 381,000원");
+  eq(w1.livelihoodEligible, false, "예시 1 생계급여 기준 초과");
+  eq(w1.housingEligible, true, "예시 1 주거급여 기준 이하");
+  eq(w1.livelihoodBenefit, 0, "예시 1 예상 생계급여 0원");
+  eq(w1.rentCap, 381000, "예시 1 임차급여 상한 381,000원");
+  eq(w1.selfBurden, 67340, "예시 1 자기부담분 67,340원");
+  eq(w1.housingBenefit, 313660, "예시 1 예상 임차급여 313,660원");
+  eq(w1.totalBenefit, 313660, "예시 1 예상 합계 313,660원");
+
+  // (2) 예시 2 (생계·주거 모두 수급, 자기부담분 0): 경기·인천(2급지) 2인, 소득인정액 90만, 월세 40만
+  //     생계선 1,433,806원 이하 → 생계 1,433,806 - 900,000 = 533,806원
+  //     기준임대료 352,000원 < 월세 400,000원, 자기부담분 0원 → 임차 352,000원, 합계 885,806원
+  const w2 = Calc.calcWelfare2027({ householdSize: 2, recognizedIncome: 900000, regionGrade: 2, actualRent: 400000 });
+  eq(w2.livelihoodEligible, true, "예시 2 생계급여 기준 이하");
+  eq(w2.housingEligible, true, "예시 2 주거급여 기준 이하");
+  eq(w2.livelihoodBenefit, 533806, "예시 2 예상 생계급여 533,806원");
+  eq(w2.selfBurden, 0, "예시 2 자기부담분 0원");
+  eq(w2.housingBenefit, 352000, "예시 2 예상 임차급여 352,000원");
+  eq(w2.totalBenefit, 885806, "예시 2 예상 합계 885,806원");
+
+  // (3) 예시 3 (실제 월세 < 기준임대료 + 자기부담분 30%): 광역시(3급지) 4인, 소득인정액 260만, 월세 35만
+  //     생계선 2,217,563원 초과 → 생계 0원, 주거선 3,326,345원 이하
+  //     기준임대료 403,000원 vs 실제 월세 350,000원 → 상한 350,000원
+  //     자기부담분 (2,600,000 - 2,217,563) * 30% = 382,437 * 0.3 = 114,731.1 → 350,000 - 114,731.1 = 235,268.9 → 10원 올림 235,270원
+  const w3 = Calc.calcWelfare2027({ householdSize: 4, recognizedIncome: 2600000, regionGrade: 3, actualRent: 350000 });
+  eq(w3.livelihoodBenefit, 0, "예시 3 예상 생계급여 0원");
+  eq(w3.rentCap, 350000, "예시 3 실제 월세가 기준임대료보다 작아 상한 350,000원");
+  eq(w3.selfBurden, 114731, "예시 3 자기부담분 114,731원");
+  eq(w3.housingBenefit, 235270, "예시 3 예상 임차급여 235,270원");
+  eq(w3.totalBenefit, 235270, "예시 3 예상 합계 235,270원");
+
+  // (4) 경계값: 4급지 3인 주거선 초과, 7인 가구 = 6인 기준임대료 동일, 최저지급액 1만 원, 실제 월세 0원
+  const w4 = Calc.calcWelfare2027({ householdSize: 3, recognizedIncome: 3000000, regionGrade: 4, actualRent: 300000 });
+  eq(w4.housingEligible, false, "4급지 3인 300만 주거급여 기준 초과");
+  eq(w4.totalBenefit, 0, "주거급여 기준 초과 시 합계 0원");
+
+  const w7 = Calc.calcWelfare2027({ householdSize: 7, recognizedIncome: 2000000, regionGrade: 1, actualRent: 800000 });
+  eq(w7.livelihoodThreshold, 3248853, "7인 생계급여 선정기준 3,248,853원");
+  eq(w7.housingThreshold, 4873279, "7인 주거급여 선정기준 4,873,279원");
+  eq(w7.standardRent, 731000, "7인 기준임대료 = 6인 기준(1급지 731,000원)");
+  eq(w7.livelihoodBenefit, 1248853, "7인 200만 예상 생계급여 1,248,853원");
+  eq(w7.housingBenefit, 731000, "7인 200만 예상 임차급여 731,000원");
+
+  const wMin = Calc.calcWelfare2027({ householdSize: 1, recognizedIncome: 1300000, regionGrade: 1, actualRent: 100000 });
+  eq(wMin.housingRuleNote, "min_floor", "산정액 1만 원 미만 시 최저지급액 플래그");
+  eq(wMin.housingBenefit, 10000, "고시 제7조 제5항 최저지급액 10,000원");
+
+  const wNoRent = Calc.calcWelfare2027({ householdSize: 1, recognizedIncome: 500000, regionGrade: 1, actualRent: 0 });
+  eq(wNoRent.livelihoodBenefit, 375533, "월세 0원 생계급여 375,533원");
+  eq(wNoRent.housingBenefit, 0, "월세 0원 임차급여 0원");
+
+  console.log("All 25 calculator unit tests + statutory edge-case guards passed! (2026/2027 verified)");
 }
 
 runTests();

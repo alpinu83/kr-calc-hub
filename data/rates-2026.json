@@ -704,6 +704,13 @@
       { "label": "국민연금 기준소득월액 상·하한액", "desc": "2026.7~2027.6 하한 41만·상한 659만 원(복지부 고시 2026-31호)", "url": "https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0038M0.do" },
       { "label": "국가법령정보센터 국민연금법 부칙 제4조", "desc": "2026년 9.5%→2027년 10% 단계 인상 법률 조문", "url": "https://www.law.go.kr/LSW/lsRvsDocInfoR.do?chrClsCd=010202&lsiSeq=270511" },
       { "label": "4대사회보험 정보연계센터", "desc": "4대보험료 모의계산 및 사업장·개인 가입내역 조회", "url": "https://www.4insure.or.kr" }
+    ],
+    "welfare2027": [
+      { "label": "복지로 복지서비스 모의계산", "desc": "재산 환산·소득 공제까지 포함한 국민기초생활보장 공식 자가진단", "url": "https://www.bokjiro.go.kr/ssis-teu/twatbz/mkclAsis/mkclPage.do" },
+      { "label": "보건복지부 2027 기준중위소득표", "desc": "2027년 1~7인 가구 기준중위소득·생계(32%)·주거(48%) 선정기준", "url": "https://mohw.go.kr/menu.es?mid=a10708010900" },
+      { "label": "보건복지부고시 제2026-157호", "desc": "2027년 기준중위소득 및 생계·의료급여 선정기준과 최저보장수준", "url": "https://www.law.go.kr/admRulInfoR.do?admRulSeq=2100000283464" },
+      { "label": "국토교통부 2027 주거급여 기준 고시", "desc": "2027년 1~4급지·가구원수별 기준임대료 및 선정기준 안내", "url": "https://www.molit.go.kr/USR/I0204/m_45/dtl.jsp?idx=18946&lcmspage=4&psize=10" },
+      { "label": "국토교통부고시 제2026-455호", "desc": "2027년 주거급여 선정기준 및 기준임대료 법령 고시 본문", "url": "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000284670" }
     ]
   },
   "helplines": [
