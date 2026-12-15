@@ -48,6 +48,7 @@ module.exports = function buildExtendedPages(ctx) {
         <section class="calc-grid">
           <div class="sheet">
             <h2 class="sheet-title">급여 및 공제 입력</h2>
+            <p class="calc-note">꼭 넣을 값은 연간 총급여 하나입니다. 나머지 공제 항목은 해당할 때만 입력하세요.</p>
             <div class="field">
               <label for="ye-gross">연간 총급여 (비과세 제외)</label>
               <div class="input-wrap"><input id="ye-gross" type="number" min="0" step="100" value="${defaultGrossManwon}" /><span class="input-unit">만 원</span></div>
@@ -91,7 +92,7 @@ module.exports = function buildExtendedPages(ctx) {
             <details class="calc-details">
               <summary>기납부세액 · 의료비 · 교육비(초1·2 예체능·대학생) · 기부금 추가 입력</summary>
               <div class="field">
-                <label for="ye-prepaid">기납부세액 (비워두면 간이세액표 100% 자동 추정)</label>
+                <label for="ye-prepaid">기납부세액 (소득세+지방소득세 합계, 원천징수영수증 기준 · 비워두면 간이세액표 100% 자동 추정)</label>
                 <div class="input-wrap"><input id="ye-prepaid" type="number" min="0" step="10" value="" placeholder="자동 추정" /><span class="input-unit">만 원</span></div>
               </div>
               <div class="field-row">
@@ -109,14 +110,14 @@ module.exports = function buildExtendedPages(ctx) {
                 <div class="input-wrap"><input id="ye-donation" type="number" min="0" step="10" value="0" /><span class="input-unit">만 원</span></div>
               </div>
             </details>
-            <p class="calc-note">2026년 귀속 확정 세법 기준: 종합소득세 8단계 세율(6~45%), 자녀세액공제(만 9세 이상·2016년 이전 출생, 25·30·40만 원), 신용카드 자녀당 +50만 원 추가한도, 초등 1·2학년 예체능 학원비 15%·대학생 교육비 소득요건 폐지, 주말부부 월세 각자 공제(총급여 8,000만 이하·현행 연 1,000만 한도), 특별공제 vs 표준세액공제(13만 원) 유리 선택을 자동 반영합니다. ※ 2026.12.2 국회 본회의를 통과한 월세 1,400만 원 상향은 2027.1.1 이후 지급 월세분부터 적용되므로 2026 계산식에는 반영하지 않았습니다.</p>
+            <p class="calc-note">2026년 귀속 확정 세법 기준: 종합소득세 8단계 세율(6~45%), 자녀세액공제(만 9세 이상·2016년 이전 출생, 25·30·40만 원), 신용카드 자녀당 +50만 원 추가한도, 초등 1·2학년 예체능 학원비 15%·대학생 교육비 소득요건 폐지, 주말부부 월세 각자 공제(총급여 8,000만 이하·현행 연 1,000만 한도), 표준세액공제(13만 원)는 건강보험료 등 특별소득공제·특별세액공제·월세 세액공제를 받지 않을 때만 적용되므로, 두 방식 중 결정세액이 적은 쪽을 자동 선택합니다(홈택스와 같은 방식). ※ 2026.12.2 국회 본회의를 통과한 월세 1,400만 원 상향은 2027.1.1 이후 지급 월세분부터 적용되므로 2026 계산식에는 반영하지 않았습니다.</p>
           </div>
           <div class="sheet receipt">
             <h2 class="sheet-title">연말정산 환급액 산출</h2>
             <div class="result-summary">
               <div class="result-label" id="res-ye-label">${isRefund ? "예상 연말정산 환급액" : "예상 추가 납부세액"}</div>
               <div class="result-main num" id="res-ye-main">${(isRefund ? "+" : "-") + Calc.formatWon(Math.abs(res.refundAmount))}</div>
-              <div class="result-sub num" id="res-ye-sub">결정세액 ${Calc.formatWon(res.determinedTotalTax)} · 기납부세액 ${Calc.formatWon(res.prepaidTax)}</div>
+              <div class="result-sub num" id="res-ye-sub">결정세액 ${Calc.formatWon(res.determinedTotalTax)}(지방소득세 포함) · 기납부세액 ${Calc.formatWon(res.prepaidTax)}(지방소득세 포함)</div>
               <p class="result-note" id="res-ye-note"></p>
             </div>
             <table class="breakdown-table">
@@ -126,8 +127,10 @@ module.exports = function buildExtendedPages(ctx) {
                 <tr><th>종합소득 과세표준</th><td id="res-ye-base">${Calc.formatWon(res.taxBase)} (${Math.round(res.marginalRate * 100)}% 구간)</td></tr>
                 <tr><th>산출세액</th><td id="res-ye-calc">${Calc.formatWon(res.calculatedTax)}</td></tr>
                 <tr><th>세액공제 합계</th><td id="res-ye-credit">${negWon(res.totalTaxCredit)}</td></tr>
-                <tr><th>최종 결정세액 (지방세 포함)</th><td id="res-ye-det">${Calc.formatWon(res.determinedTotalTax)}</td></tr>
-                <tr class="total-row"><th>기납부세액 (1년 원천징수)</th><td id="res-ye-prepaid">${Calc.formatWon(res.prepaidTax)}</td></tr>
+                <tr><th>최종 결정세액 (지방소득세 포함)</th><td id="res-ye-det">${Calc.formatWon(res.determinedTotalTax)}</td></tr>
+                <tr><th>└ 소득세</th><td id="res-ye-det-income">${Calc.formatWon(res.determinedIncomeTax)}</td></tr>
+                <tr><th>└ 지방소득세 (소득세의 10%)</th><td id="res-ye-det-local">${Calc.formatWon(res.determinedLocalTax)}</td></tr>
+                <tr class="total-row"><th>기납부세액 (1년 원천징수, 지방소득세 포함)</th><td id="res-ye-prepaid">${Calc.formatWon(res.prepaidTax)}</td></tr>
               </tbody>
             </table>
             ${renderResultActions("ye")}
@@ -175,6 +178,22 @@ module.exports = function buildExtendedPages(ctx) {
       {
         q: "월세 공제 한도 1,400만 원 상향안은 이번 2026년 연말정산에 적용되나요?",
         a: "아니요. 2026년 12월 2일 국회 본회의를 통과한 1,400만 원 상향은 2027년 1월 1일 이후 지급하는 월세분부터 적용됩니다. 2026년 귀속 연말정산에는 현행 연 1,000만 원 한도가 적용됩니다."
+      },
+      {
+        q: "기납부세액은 어디서 확인하나요?",
+        a: "회사에서 받는 근로소득 원천징수영수증의 기납부세액 칸에서 확인합니다. 이 계산기의 기납부세액과 결정세액은 소득세와 지방소득세(소득세의 10%)를 합친 금액이므로, 영수증의 소득세와 지방소득세를 더해 넣으면 됩니다. 비워 두면 간이세액표(100%) 기준으로 1년 원천징수액을 추정합니다."
+      },
+      {
+        q: "비과세 급여도 총급여에 넣어야 하나요?",
+        a: "아니요. 총급여는 비과세 소득을 뺀 금액입니다. 월 20만 원 이하 식대처럼 비과세로 받은 급여는 빼고 입력하세요. 원천징수영수증의 총급여 칸 금액을 그대로 쓰면 됩니다."
+      },
+      {
+        q: "올해 이직했다면 어떻게 계산하나요?",
+        a: "같은 해 두 회사에서 받은 급여는 합산해서 정산합니다. 전 직장에서 받은 원천징수영수증을 새 회사에 내면 새 회사가 합산해 연말정산합니다. 전·현 직장 급여와 기납부세액을 나눠 넣는 계산은 중도 입사·퇴사 계산기(/year-end-tax/mid-year/)에서 할 수 있습니다."
+      },
+      {
+        q: "회사 연말정산 결과와 금액이 다른 이유는 무엇인가요?",
+        a: "주로 세 가지 때문입니다. 계산기에 넣지 않은 공제(보험료·주택자금 등)가 회사 정산에는 들어갔거나, 기납부세액을 비워 둬 간이세액표 추정치로 계산했거나, 소득세만 적힌 금액과 이 계산기의 지방소득세 포함 금액을 비교한 경우입니다."
       }
     ];
 
@@ -281,8 +300,8 @@ module.exports = function buildExtendedPages(ctx) {
       "/year-end-tax/",
       renderLayout({
         routePath: "/year-end-tax/",
-        title: "2026 연말정산 계산기 · 환급금 바로 계산 (로그인 없이)",
-        description: "연봉과 카드·연금저축·월세·교육비만 넣으면 2026년 귀속 예상 환급금(또는 추가 납부액)을 로그인 없이 자동 계산합니다. 2026 확정 세법 반영.",
+        title: "연말정산 계산기 2026 | 예상 환급·추가 납부액 (로그인 없이)",
+        description: "연봉과 카드·연금저축·월세·교육비만 넣으면 2026년 귀속 예상 환급금(또는 추가 납부액)을 로그인 없이 자동 계산합니다. 2026 확정 세법 반영, 2027년 1월 회사 연말정산용.",
         appendSiteName: false,
         activeNav: "year-end-tax",
         priority: "0.95",
@@ -291,7 +310,7 @@ module.exports = function buildExtendedPages(ctx) {
           "2026년 귀속 연말정산 예상 환급금 자동 계산",
           "신용·체크카드 25% 문턱 및 자녀 추가 공제한도(최대 400만 원) 반영",
           "연금저축·IRP·월세(주말부부)·의료비·교육비(초1·2 예체능·대학생)·자녀세액공제 통합 산출",
-          "특별세액공제 vs 표준세액공제(13만 원) 자동 유리 선택"
+          "특별소득·특별세액공제와 표준세액공제(13만 원) 중 결정세액이 적은 쪽 자동 선택"
         ],
         faqs,
         bodyHtml: `
@@ -302,6 +321,7 @@ module.exports = function buildExtendedPages(ctx) {
               ${renderDdayBadge()}
             </div>
             <p class="subtitle">연봉과 카드·연금저축·월세·교육비·부양가족 공제를 입력해 2026년 귀속 예상 환급금(13월의 월급)을 로그인 없이 자동 계산합니다.</p>
+            <p class="subtitle">2026년 귀속 · 2027년 1~2월 회사 연말정산용 · 법령 대조 2026-12-02 · 검토 2026-12-10</p>
           </header>
           ${renderWidget(5000)}
           ${renderAdSlot("calcMid")}
