@@ -58,7 +58,7 @@
       setText("res-ye-main", (isRefund ? "+" : "-") + Calc.formatWon(Math.abs(res.refundAmount)));
       setText(
         "res-ye-sub",
-        "결정세액 " + Calc.formatWon(res.determinedTotalTax) + " · 기납부세액 " + Calc.formatWon(res.prepaidTax)
+        "결정세액 " + Calc.formatWon(res.determinedTotalTax) + "(지방소득세 포함) · 기납부세액 " + Calc.formatWon(res.prepaidTax) + "(지방소득세 포함)"
       );
       setText("res-ye-earned", Calc.formatWon(res.earnedIncome));
       setText("res-ye-card", negWon(res.cardDeduction));
@@ -66,6 +66,8 @@
       setText("res-ye-calc", Calc.formatWon(res.calculatedTax));
       setText("res-ye-credit", negWon(res.totalTaxCredit));
       setText("res-ye-det", Calc.formatWon(res.determinedTotalTax));
+      setText("res-ye-det-income", Calc.formatWon(res.determinedIncomeTax));
+      setText("res-ye-det-local", Calc.formatWon(res.determinedLocalTax));
       setText("res-ye-prepaid", Calc.formatWon(res.prepaidTax));
       setNote(
         "res-ye-note",
