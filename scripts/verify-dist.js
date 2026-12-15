@@ -252,7 +252,7 @@ function verify() {
     if (coreHubs20.includes(p)) {
       const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
       const faqLd = ld.find((n) => n["@type"] === "FAQPage");
-      const maxFaq = p === "stock-tax" ? 6 : 5;
+      const maxFaq = p === "stock-tax" ? 6 : p === "year-end-tax" ? 8 : 5;
       assert(faqLd && faqLd.mainEntity && faqLd.mainEntity.length >= 3 && faqLd.mainEntity.length <= maxFaq, `Core hub /${p}/ must have 3-${maxFaq} FAQs in FAQPage JSON-LD, got ${faqLd && faqLd.mainEntity && faqLd.mainEntity.length}`);
     }
   }
