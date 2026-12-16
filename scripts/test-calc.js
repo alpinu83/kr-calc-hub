@@ -179,6 +179,143 @@ function runTests() {
     "2026 총급여 7,000만 이하 자녀 2명 카드 공제한도 400만(300만 + 50만×2)"
   );
 
+  // 10-2. 연말정산 하위 페이지 전용 칸 검증 (기존 11칸 회귀 + 카드 3케이스 + 의료비 실손 차감 2케이스 + 월세 개월 수 2케이스)
+  const yeCompatBase = Calc.calcYearEndTax({
+    gross: 50000000,
+    dependents: 2,
+    children: 1,
+    creditCard: 12000000,
+    debitCash: 6000000,
+    pensionIrp: 3000000,
+    monthlyRentAnnual: 6000000,
+    medical: 3000000,
+    education: 2000000,
+    donation: 500000
+  });
+  const yeCompatZeroNew = Calc.calcYearEndTax({
+    gross: 50000000,
+    dependents: 2,
+    children: 1,
+    creditCard: 12000000,
+    debitCash: 6000000,
+    traditionalMarket: 0,
+    publicTransit: 0,
+    cultureSports: 0,
+    pensionIrp: 3000000,
+    monthlyRentAnnual: 6000000,
+    monthlyRentMonthly: 0,
+    monthlyRentMonths: 12,
+    medical: 3000000,
+    medicalUnlimited: 0,
+    medicalInsurance: 0,
+    education: 2000000,
+    donation: 500000
+  });
+  eq(yeCompatZeroNew.determinedTotalTax, yeCompatBase.determinedTotalTax, "새 전용 칸 비움/0이면 기존 11칸 결정세액과 동일");
+  eq(yeCompatZeroNew.refundAmount, yeCompatBase.refundAmount, "새 전용 칸 비움/0이면 기존 11칸 환급액과 동일");
+
+  // 카드 추가한도 케이스 1: 국세청 계산사례1 (총급여 6,800만, 신용 3,000만 + 체크 700만 + 문화체육 100만 + 전통시장 300만 + 대중교통 200만 → 기본 300만 + 추가 230만 = 530만)
+  const yeCard1 = Calc.calcYearEndTax({
+    gross: 68000000,
+    dependents: 1,
+    children: 0,
+    creditCard: 30000000,
+    debitCash: 7000000,
+    cultureSports: 1000000,
+    traditionalMarket: 3000000,
+    publicTransit: 2000000
+  });
+  eq(yeCard1.cardBasicDeduction, 3000000, "카드1: 총급여 7,000만 이하 기본한도 300만");
+  eq(yeCard1.cardExtraDeduction, 2300000, "카드1: 문화체육 30만 + 전통시장 120만 + 대중교통 80만 = 추가공제 230만");
+  eq(yeCard1.cardDeduction, 5300000, "카드1: 총 카드 소득공제 530만 (국세청 사례1)");
+
+  // 카드 추가한도 케이스 2: 총급여 7,000만 이하 추가한도 300만 원 상한 캡
+  const yeCard2 = Calc.calcYearEndTax({
+    gross: 50000000,
+    dependents: 1,
+    children: 0,
+    creditCard: 12500000,
+    debitCash: 10000000,
+    traditionalMarket: 5000000,
+    publicTransit: 4000000,
+    cultureSports: 2000000
+  });
+  eq(yeCard2.cardBasicDeduction, 3000000, "카드2: 기본한도 300만");
+  eq(yeCard2.cardExtraDeduction, 3000000, "카드2: 추가한도 300만 원 상한 캡");
+  eq(yeCard2.cardDeduction, 6000000, "카드2: 기본 300만 + 추가 300만 = 600만");
+
+  // 카드 추가한도 케이스 3: 국세청 계산사례2 (총급여 9,000만 초과 — 문화체육 별도 공제 제외 + 추가한도 200만 원 상한)
+  const yeCard3 = Calc.calcYearEndTax({
+    gross: 90000000,
+    dependents: 1,
+    children: 0,
+    creditCard: 29000000,
+    debitCash: 20000000,
+    traditionalMarket: 4000000,
+    publicTransit: 2000000,
+    cultureSports: 3000000
+  });
+  eq(yeCard3.cardBasicDeduction, 2500000, "카드3: 총급여 7,000만 초과 기본한도 250만");
+  eq(yeCard3.cardExtraDeduction, 2000000, "카드3: 총급여 7,000만 초과 문화체육 제외·전통시장+대중교통 추가한도 200만 캡");
+  eq(yeCard3.cardDeduction, 4500000, "카드3: 총 카드 소득공제 450만 (국세청 사례2)");
+
+  // 의료비 실손 차감 + 본인/가족 분리 케이스 1: 국세청 계산사례2·3 (총급여 4,000만, 본인 등 1,000만 + 일반 가족 100만, 실손 0 vs 200만)
+  const yeMedNoIns = Calc.calcYearEndTax({
+    gross: 40000000,
+    dependents: 2,
+    medicalUnlimited: 10000000,
+    medical: 1000000,
+    medicalInsurance: 0
+  });
+  eq(yeMedNoIns.medicalCredit, 1470000, "의료비1-기준: 실손 없을 때 (1,100만 - 120만) × 15% = 147만 (국세청 사례2)");
+  const yeMedIns1 = Calc.calcYearEndTax({
+    gross: 40000000,
+    dependents: 2,
+    medicalUnlimited: 10000000,
+    medical: 1000000,
+    medicalInsurance: 2000000
+  });
+  eq(yeMedIns1.medicalCredit, 1170000, "의료비1-실손차감: 실손 200만 차감 후 (900만 - 120만) × 15% = 117만 (국세청 사례3)");
+
+  // 의료비 실손 차감 + 한도 분리 케이스 2: 실손이 지출 이상이면 0원 & 일반 가족 700만 한도 vs 본인 등 한도 없음 분리
+  const yeMedInsOver = Calc.calcYearEndTax({
+    gross: 50000000,
+    dependents: 2,
+    medical: 3000000,
+    medicalUnlimited: 1000000,
+    medicalInsurance: 4500000
+  });
+  eq(yeMedInsOver.netMedicalTotal, 0, "의료비2-실손초과: 실손보험금이 지출을 초과하면 차감 후 의료비 0원");
+  eq(yeMedInsOver.medicalCredit, 0, "의료비2-실손초과: 세액공제 0원");
+  const yeMedSplitCap = Calc.calcYearEndTax({
+    gross: 50000000,
+    dependents: 2,
+    medical: 10000000,
+    medicalUnlimited: 3000000,
+    medicalInsurance: 0
+  });
+  eq(yeMedSplitCap.medicalCredit, 1500000, "의료비2-분리한도: 일반가족 700만 캡 + 본인등 300만 전액 = 1,000만 × 15% = 150만");
+
+  // 월세 개월 수 케이스 1: 월 60만 원 × 8개월 = 연 480만 원 (총급여 5,000만 → 17% = 81.6만)
+  const yeRentMonths1 = Calc.calcYearEndTax({
+    gross: 50000000,
+    dependents: 1,
+    monthlyRentMonthly: 600000,
+    monthlyRentMonths: 8
+  });
+  eq(yeRentMonths1.effectiveMonthlyRentAnnual, 4800000, "월세1: 60만 × 8개월 = 480만");
+  eq(yeRentMonths1.rentCredit, 816000, "월세1: 480만 × 17% = 816,000원");
+
+  // 월세 개월 수 케이스 2: 월 100만 원 × 12개월 = 연 1,200만 원 → 2026 연 1,000만 한도 캡 (총급여 7,000만 → 15% = 150만)
+  const yeRentMonths2 = Calc.calcYearEndTax({
+    gross: 70000000,
+    dependents: 1,
+    monthlyRentMonthly: 1000000,
+    monthlyRentMonths: 12
+  });
+  eq(yeRentMonths2.effectiveMonthlyRentAnnual, 12000000, "월세2: 100만 × 12개월 = 1,200만");
+  eq(yeRentMonths2.rentCredit, 1500000, "월세2: 2026 연 1,000만 한도 × 15% = 150만");
+
   // 11. 맞벌이 절세 (부양가족 교육비 귀속 원칙 검증)
   const cp = Calc.calcCoupleTax({
     husbandGross: 80000000,

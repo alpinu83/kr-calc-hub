@@ -268,8 +268,42 @@ function verify() {
   const yeIndexHtml = fs.readFileSync(path.join(DIST, "year-end-tax/index.html"), "utf8");
   assert(yeIndexHtml.includes('id="ye-dday"'), "Missing D-day badge on /year-end-tax/");
   assert(yeIndexHtml.includes("/year-end-tax/education-deduction/"), "Missing education-deduction internal link on /year-end-tax/");
+  assert(!yeIndexHtml.includes('data-detail-focus="'), "Main /year-end-tax/ must keep detail fields collapsed inside details");
+  const cardHtml = fs.readFileSync(path.join(DIST, "year-end-tax/card-deduction/index.html"), "utf8");
+  assert(
+    cardHtml.includes('data-detail-focus="card-deduction"') &&
+      cardHtml.includes('id="ye-market"') &&
+      cardHtml.includes('id="ye-transit"') &&
+      cardHtml.includes('id="ye-culture"'),
+    "/year-end-tax/card-deduction/ missing expanded card detail inputs"
+  );
+  const medHtml = fs.readFileSync(path.join(DIST, "year-end-tax/medical-deduction/index.html"), "utf8");
+  assert(
+    medHtml.includes('data-detail-focus="medical-deduction"') &&
+      medHtml.includes('id="ye-medical-unlimited"') &&
+      medHtml.includes('id="ye-medical-insurance"'),
+    "/year-end-tax/medical-deduction/ missing expanded medical detail inputs"
+  );
   const rentHtml = fs.readFileSync(path.join(DIST, "year-end-tax/monthly-rent/index.html"), "utf8");
   assert(rentHtml.includes("주말부부") && rentHtml.includes("1,400만"), "Missing weekend-couple and 2027 1,400만 reference note on /year-end-tax/monthly-rent/");
+  assert(
+    rentHtml.includes('data-detail-focus="monthly-rent"') &&
+      rentHtml.includes('id="ye-rent-monthly"') &&
+      rentHtml.includes('id="ye-rent-months"') &&
+      rentHtml.includes('id="ye-rent"'),
+    "/year-end-tax/monthly-rent/ missing expanded monthly rent inputs"
+  );
+  for (const [label, html] of [
+    ["/year-end-tax/", yeIndexHtml],
+    ["/year-end-tax/card-deduction/", cardHtml],
+    ["/year-end-tax/medical-deduction/", medHtml],
+    ["/year-end-tax/monthly-rent/", rentHtml]
+  ]) {
+    for (const id of ["ye-market", "ye-transit", "ye-culture", "ye-medical", "ye-medical-unlimited", "ye-medical-insurance", "ye-rent", "ye-rent-monthly", "ye-rent-months"]) {
+      const count = (html.match(new RegExp(`id="${id}"`, "g")) || []).length;
+      assert(count === 1, `${label} expected exactly 1 id="${id}", found ${count}`);
+    }
+  }
 
   // 신설 연말정산·퇴직소득세·국민연금·생계주거급여 계산기 검증 (사이트맵·FAQ·표·예상치·광고 슬롯 미추가)
   for (const route of ["year-end-tax/mid-year/", "year-end-tax/couple-deduction/", "severance/retirement-tax/", "pension/2027-contribution/", "welfare/2027-livelihood-housing/"]) {

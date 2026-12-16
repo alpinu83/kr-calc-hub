@@ -94,9 +94,22 @@
     const children = Math.max(0, Math.min(dependents - 1, Math.floor(Number(params.children) || 0)));
     const creditCard = clampNonNeg(params.creditCard);
     const debitCash = clampNonNeg(params.debitCash);
+    const traditionalMarket = clampNonNeg(params.traditionalMarket);
+    const publicTransit = clampNonNeg(params.publicTransit);
+    const cultureSports = clampNonNeg(params.cultureSports);
     const pensionIrp = Math.min(9000000, clampNonNeg(params.pensionIrp));
-    const monthlyRentAnnual = clampNonNeg(params.monthlyRentAnnual);
-    const medical = clampNonNeg(params.medical);
+    const monthlyRentAnnualInput = clampNonNeg(params.monthlyRentAnnual);
+    const monthlyRentMonthly = clampNonNeg(params.monthlyRentMonthly);
+    const hasRentMonths =
+      params.monthlyRentMonths !== undefined && params.monthlyRentMonths !== null && params.monthlyRentMonths !== "";
+    const monthlyRentMonths = hasRentMonths
+      ? Math.min(12, Math.max(0, Math.floor(Number(params.monthlyRentMonths) || 0)))
+      : 12;
+    const effectiveMonthlyRentAnnual =
+      monthlyRentMonthly > 0 ? monthlyRentMonthly * monthlyRentMonths : monthlyRentAnnualInput;
+    const medical = clampNonNeg(params.medical); // 일반 기본공제대상자(그 밖의 가족) 의료비 (연 700만 원 한도)
+    const medicalUnlimited = clampNonNeg(params.medicalUnlimited); // 본인·65세 이상·장애인·6세 이하 의료비 (한도 없음)
+    const medicalInsurance = clampNonNeg(params.medicalInsurance); // 실손의료보험금 수령액 (지출에서 차감)
     const education = clampNonNeg(params.education);
     const donation = clampNonNeg(params.donation);
 
@@ -128,21 +141,45 @@
     const earnedDeduction = calcEarnedIncomeDeduction(gross);
     const earnedIncome = Math.max(0, gross - earnedDeduction);
 
-    // 2) 공통 소득공제: 인적공제 + 국민연금 + 신용/체크카드(2026 자녀 추가한도 반영)
+    // 2) 공통 소득공제: 인적공제 + 국민연금 + 신용/체크카드(2026 자녀 추가한도 + 전통시장·대중교통·문화체육 추가한도 반영)
     const personalDeduction = dependents * 1500000;
     const minCardThreshold = gross * 0.25;
+    // 문화체육(도서·공연·박물관·미술관·영화관·수영장·체력단련장) 30% 및 추가한도는 총급여 7,000만 원 이하자만 적용
+    const cultureEligibleInput = gross <= 70000000 ? cultureSports : 0;
+    let cardBasicDeduction = 0;
+    let cardExtraDeduction = 0;
     let cardDeduction = 0;
-    const totalCard = creditCard + debitCash;
+    const totalCard = creditCard + debitCash + cultureEligibleInput + traditionalMarket + publicTransit;
     if (totalCard > minCardThreshold) {
-      const creditUsedForThreshold = Math.min(creditCard, minCardThreshold);
-      const remThreshold = Math.max(0, minCardThreshold - creditUsedForThreshold);
-      const creditEligible = Math.max(0, creditCard - creditUsedForThreshold);
-      const debitEligible = Math.max(0, debitCash - remThreshold);
-      const rawCard = creditEligible * 0.15 + debitEligible * 0.3;
+      let remThreshold = minCardThreshold;
+      const takeThreshold = (amt) => {
+        const used = Math.min(amt, remThreshold);
+        remThreshold = Math.max(0, remThreshold - used);
+        return Math.max(0, amt - used);
+      };
+      const creditEligible = takeThreshold(creditCard);
+      const debitEligible = takeThreshold(debitCash);
+      const cultureEligible = takeThreshold(cultureEligibleInput);
+      const marketEligible = takeThreshold(traditionalMarket);
+      const transitEligible = takeThreshold(publicTransit);
+
+      const rawCard =
+        creditEligible * 0.15 +
+        debitEligible * 0.3 +
+        cultureEligible * 0.3 +
+        marketEligible * 0.4 +
+        transitEligible * 0.4;
       const baseCardLimit = gross <= 70000000 ? 3000000 : 2500000;
       const childBonus =
         gross <= 70000000 ? Math.min(1000000, children * 500000) : Math.min(500000, children * 250000);
-      cardDeduction = Math.floor(Math.min(rawCard, baseCardLimit + childBonus));
+      const basicLimit = baseCardLimit + childBonus;
+      cardBasicDeduction = Math.floor(Math.min(rawCard, basicLimit));
+      const excessOverBasic = Math.max(0, rawCard - basicLimit);
+      const extraPool = marketEligible * 0.4 + transitEligible * 0.4 + cultureEligible * 0.3;
+      const extraCardLimit = gross <= 70000000 ? 3000000 : 2000000;
+      cardExtraDeduction =
+        excessOverBasic > 0 ? Math.floor(Math.min(excessOverBasic, extraPool, extraCardLimit)) : 0;
+      cardDeduction = cardBasicDeduction + cardExtraDeduction;
     }
 
     // 공통 세액공제 (표준세액공제와 중복 가능: 근로소득·자녀·연금계좌)
@@ -152,12 +189,23 @@
 
     // 특별세액공제 및 월세 세액공제 (표준세액공제 13만 원과 택일)
     let rentCredit = 0;
-    if (gross > 0 && gross <= 80000000 && monthlyRentAnnual > 0) {
-      const rentBase = Math.min(10000000, monthlyRentAnnual);
+    if (gross > 0 && gross <= 80000000 && effectiveMonthlyRentAnnual > 0) {
+      const rentBase = Math.min(10000000, effectiveMonthlyRentAnnual);
       rentCredit = Math.floor(rentBase * (gross <= 55000000 ? 0.17 : 0.15));
     }
-    const medicalBase = Math.max(0, medical - gross * 0.03);
-    const medicalCredit = Math.floor(Math.min(medicalBase, 7000000) * 0.15);
+    // 의료비 세액공제: 실손의료보험금 차감 후 총급여 3% 초과분의 15%
+    // 그 밖의 가족(일반 기본공제대상자) 의료비는 연 700만 원 한도, 본인·65세 이상·장애인·6세 이하 의료비는 한도 없음
+    const medicalThreshold = gross * 0.03;
+    const insOnGeneral = Math.min(medical, medicalInsurance);
+    const netGeneralMedical = Math.max(0, medical - insOnGeneral);
+    const remMedIns = Math.max(0, medicalInsurance - insOnGeneral);
+    const netUnlimitedMedical = Math.max(0, medicalUnlimited - remMedIns);
+    const generalMedExcess = Math.max(0, netGeneralMedical - medicalThreshold);
+    const remMedThreshold = Math.max(0, medicalThreshold - netGeneralMedical);
+    const generalMedEligible = Math.min(generalMedExcess, 7000000);
+    const unlimitedMedEligible = Math.max(0, netUnlimitedMedical - remMedThreshold);
+    const medicalEligible = generalMedEligible + unlimitedMedEligible;
+    const medicalCredit = Math.floor(medicalEligible * 0.15);
     const educationCredit = Math.floor(education * 0.15);
     // 소득세법 제59조의4 제4항: 일반(지정)기부금 공제대상 한도 = 근로소득금액의 30% (1,000만 이하 15%, 초과 30%)
     const donationLimit = Math.floor(earnedIncome * 0.3);
@@ -206,7 +254,12 @@
       nationalPensionAnnual,
       specialInsuranceAnnual,
       insuranceAnnual,
+      cardBasicDeduction,
+      cardExtraDeduction,
       cardDeduction,
+      effectiveMonthlyRentAnnual,
+      medicalEligible,
+      netMedicalTotal: netGeneralMedical + netUnlimitedMedical,
       totalIncomeDeduction,
       taxBase,
       marginalRate,

@@ -35,7 +35,10 @@ module.exports = function buildExtendedPages(ctx) {
     const renderDdayBadge = () =>
       `<span class="meta-tag" id="ye-dday" data-deadline="2026-12-31">${calcDdayLabel(buildDateStr)}</span>`;
 
-    function renderWidget(defaultGrossManwon) {
+    function renderWidget(defaultGrossManwon, focusTopic = null) {
+      const isCardPage = focusTopic === "card-deduction";
+      const isMedicalPage = focusTopic === "medical-deduction";
+      const isRentPage = focusTopic === "monthly-rent";
       const res = Calc.calcYearEndTax({
         gross: defaultGrossManwon * 10000,
         dependents: 1,
@@ -44,6 +47,185 @@ module.exports = function buildExtendedPages(ctx) {
         pensionIrp: 300 * 10000
       });
       const isRefund = res.refundAmount >= 0;
+      const rentRateLabel = defaultGrossManwon <= 5500 ? "17%" : "15%";
+      const medThresholdInit = Calc.formatWon(Math.floor(defaultGrossManwon * 10000 * 0.03));
+
+      const cardExtraFieldsHtml = `
+        <div class="field-row">
+          <div class="field">
+            <label for="ye-market">전통시장 사용액 <span class="field-hint">40%</span></label>
+            <div class="input-wrap"><input id="ye-market" type="number" inputmode="numeric" min="0" step="50" value="0" aria-describedby="ye-card-hint" /><span class="input-unit">만 원</span></div>
+          </div>
+          <div class="field">
+            <label for="ye-transit">대중교통 사용액 <span class="field-hint">40%</span></label>
+            <div class="input-wrap"><input id="ye-transit" type="number" inputmode="numeric" min="0" step="50" value="0" aria-describedby="ye-card-hint" /><span class="input-unit">만 원</span></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ye-culture">문화체육 사용액 <span class="field-hint">도서·공연·영화·수영장·헬스장 · 30%</span></label>
+          <div class="input-wrap"><input id="ye-culture" type="number" inputmode="numeric" min="0" step="50" value="0" aria-describedby="ye-card-hint" /><span class="input-unit">만 원</span></div>
+        </div>
+        <p class="calc-note detail-hint" id="ye-card-hint">${defaultGrossManwon > 7000 ? "총급여 7,000만 원 초과자는 전통시장·대중교통 40% 추가한도 최대 200만 원 적용 (문화체육 별도 30%·추가한도 제외, 일반 카드 칸에 합산)" : "기본 한도(300만~400만 원) 초과 시 전통시장·대중교통 40% + 문화체육 30% 합산 최대 300만 원 추가 공제"}</p>
+      `;
+
+      const medicalDetailFieldsHtml = `
+        <div class="field-row">
+          <div class="field">
+            <label for="ye-medical-unlimited">본인·65세 이상·장애인·6세 이하 의료비 <span class="field-hint">한도 없음</span></label>
+            <div class="input-wrap"><input id="ye-medical-unlimited" type="number" inputmode="numeric" min="0" step="50" value="0" aria-describedby="ye-medical-hint" /><span class="input-unit">만 원</span></div>
+          </div>
+          <div class="field">
+            <label for="ye-medical">그 밖의 가족 의료비 <span class="field-hint">연 700만 원 한도</span></label>
+            <div class="input-wrap"><input id="ye-medical" type="number" inputmode="numeric" min="0" step="50" value="0" aria-describedby="ye-medical-hint" /><span class="input-unit">만 원</span></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ye-medical-insurance">실손보험으로 받은 금액 <span class="field-hint">지출에서 차감</span></label>
+          <div class="input-wrap"><input id="ye-medical-insurance" type="number" inputmode="numeric" min="0" step="10" value="0" aria-describedby="ye-medical-hint" /><span class="input-unit">만 원</span></div>
+        </div>
+        <p class="calc-note detail-hint" id="ye-medical-hint">총급여 3% 문턱 ${medThresholdInit} · 실손 차감 후 의료비 0원 · 공제대상 0원</p>
+      `;
+
+      const rentMonthlyPairHtml = `
+        <div class="field-row">
+          <div class="field">
+            <label for="ye-rent-monthly">월세 월액 <span class="field-hint">${isRentPage ? "월세 × 개월" : "연간 총액 대신 입력"}</span></label>
+            <div class="input-wrap"><input id="ye-rent-monthly" type="number" inputmode="numeric" min="0" step="5" value="0" aria-describedby="ye-rent-hint" /><span class="input-unit">만 원</span></div>
+          </div>
+          <div class="field">
+            <label for="ye-rent-months">낸 개월 수 <span class="field-hint">1~12개월</span></label>
+            <div class="input-wrap"><input id="ye-rent-months" type="number" inputmode="numeric" min="0" max="12" step="1" value="12" aria-describedby="ye-rent-hint" /><span class="input-unit">개월</span></div>
+          </div>
+        </div>
+      `;
+
+      const rentAnnualFieldHtml = `
+        <div class="field">
+          <label for="ye-rent">연간 월세 총액 <span class="field-hint">${isRentPage ? "직접 입력 시 · 연 1,000만 한도" : "주말부부 합산 1,000만 한도"}</span></label>
+          <div class="input-wrap"><input id="ye-rent" type="number" inputmode="numeric" min="0" step="60" value="0" ${isRentPage ? 'aria-describedby="ye-rent-hint"' : ""} /><span class="input-unit">만 원</span></div>
+        </div>
+      `;
+
+      const rentHintHtml = `<p class="calc-note detail-hint" id="ye-rent-hint">월세 월액×낸 개월 수 또는 연간 총액 중 하나만 입력하세요 (2026 연 1,000만 원 한도 · ${rentRateLabel}).</p>`;
+
+      const depsRowHtml = `
+        <div class="field-row">
+          <div class="field">
+            <label for="ye-deps">인적공제 (본인 포함)</label>
+            <div class="input-wrap"><input id="ye-deps" type="number" inputmode="numeric" min="1" max="11" step="1" value="1" /><span class="input-unit">명</span></div>
+          </div>
+          <div class="field">
+            <label for="ye-children">자녀세액공제 대상</label>
+            <div class="input-wrap"><input id="ye-children" type="number" inputmode="numeric" min="0" max="5" step="1" value="0" /><span class="input-unit">명</span></div>
+          </div>
+        </div>
+      `;
+
+      const baseCardsRowHtml = `
+        <div class="field-row">
+          <div class="field">
+            <label for="ye-credit">신용카드 사용액</label>
+            <div class="input-wrap"><input id="ye-credit" type="number" inputmode="numeric" min="0" step="100" value="1200" /><span class="input-unit">만 원</span></div>
+          </div>
+          <div class="field">
+            <label for="ye-debit">체크카드·현금영수증</label>
+            <div class="input-wrap"><input id="ye-debit" type="number" inputmode="numeric" min="0" step="100" value="600" /><span class="input-unit">만 원</span></div>
+          </div>
+        </div>
+      `;
+
+      const pensionRentRowHtml = isRentPage
+        ? `
+          <div class="field">
+            <label for="ye-pension">연금저축 + IRP 납입액</label>
+            <div class="input-wrap"><input id="ye-pension" type="number" inputmode="numeric" min="0" max="900" step="50" value="300" /><span class="input-unit">만 원</span></div>
+          </div>
+        `
+        : `
+          <div class="field-row">
+            <div class="field">
+              <label for="ye-pension">연금저축 + IRP 납입액</label>
+              <div class="input-wrap"><input id="ye-pension" type="number" inputmode="numeric" min="0" max="900" step="50" value="300" /><span class="input-unit">만 원</span></div>
+            </div>
+            ${rentAnnualFieldHtml}
+          </div>
+        `;
+
+      const primaryBodyHtml = isCardPage
+        ? `
+          ${baseCardsRowHtml}
+          <fieldset class="detail-focus-box" data-detail-focus="card-deduction">
+            <legend>카드 추가 공제한도 전용 입력 (전통시장·대중교통·문화체육)</legend>
+            ${cardExtraFieldsHtml}
+          </fieldset>
+          ${depsRowHtml}
+          ${pensionRentRowHtml}
+        `
+        : isMedicalPage
+          ? `
+            <fieldset class="detail-focus-box" data-detail-focus="medical-deduction">
+              <legend>의료비 전용 입력 (본인·가족 분리 · 실손보험 차감)</legend>
+              ${medicalDetailFieldsHtml}
+            </fieldset>
+            ${depsRowHtml}
+            ${baseCardsRowHtml}
+            ${pensionRentRowHtml}
+          `
+          : isRentPage
+            ? `
+              <fieldset class="detail-focus-box" data-detail-focus="monthly-rent">
+                <legend>월세 전용 입력 (월액 × 개월 수 또는 연간 총액 중 하나)</legend>
+                ${rentMonthlyPairHtml}
+                ${rentAnnualFieldHtml}
+                ${rentHintHtml}
+              </fieldset>
+              ${depsRowHtml}
+              ${baseCardsRowHtml}
+              ${pensionRentRowHtml}
+            `
+            : `
+              ${depsRowHtml}
+              ${baseCardsRowHtml}
+              ${pensionRentRowHtml}
+            `;
+
+      const detailsSummary = isCardPage
+        ? "기납부세액 · 의료비(실손 차감) · 월세(월액×개월) · 교육비 · 기부금 추가 입력"
+        : isMedicalPage
+          ? "기납부세액 · 카드 추가한도(전통시장·대중교통·문화체육) · 월세(월액×개월) · 교육비 · 기부금 추가 입력"
+          : isRentPage
+            ? "기납부세액 · 카드 추가한도(전통시장·대중교통·문화체육) · 의료비(실손 차감) · 교육비 · 기부금 추가 입력"
+            : "기납부세액 · 카드 추가한도 · 의료비(실손 차감) · 월세(월액×개월) · 교육비 · 기부금 추가 입력";
+
+      const detailsInnerHtml = `
+        <div class="field">
+          <label for="ye-prepaid">기납부세액 (소득세+지방소득세 합계, 원천징수영수증 기준 · 비워두면 간이세액표 100% 자동 추정)</label>
+          <div class="input-wrap"><input id="ye-prepaid" type="number" inputmode="numeric" min="0" step="10" value="" placeholder="자동 추정" /><span class="input-unit">만 원</span></div>
+        </div>
+        ${isCardPage ? "" : `<div class="detail-sub-group"><div class="detail-sub-title">카드 추가 공제한도 (전통시장·대중교통·문화체육)</div>${cardExtraFieldsHtml}</div>`}
+        ${isRentPage ? "" : `<div class="detail-sub-group"><div class="detail-sub-title">월세 월액 × 낸 개월 수 (연간 총액 대신 입력)</div>${rentMonthlyPairHtml}${rentHintHtml}</div>`}
+        ${isMedicalPage ? "" : `<div class="detail-sub-group"><div class="detail-sub-title">의료비 (본인·가족 분리 · 실손보험 차감)</div>${medicalDetailFieldsHtml}</div>`}
+        <div class="field-row">
+          <div class="field">
+            <label for="ye-education">교육비 지출액 (초1·2 예체능·대학생 포함)</label>
+            <div class="input-wrap"><input id="ye-education" type="number" inputmode="numeric" min="0" step="50" value="0" /><span class="input-unit">만 원</span></div>
+          </div>
+          <div class="field">
+            <label for="ye-donation">기부금 (정치·고향사랑 외 일반 지정기부)</label>
+            <div class="input-wrap"><input id="ye-donation" type="number" inputmode="numeric" min="0" step="10" value="0" /><span class="input-unit">만 원</span></div>
+          </div>
+        </div>
+      `;
+
+      const cardExtraReceiptRow = isCardPage
+        ? `<tr><th>└ 전통시장·대중교통·문화체육 추가공제</th><td id="res-ye-card-extra">${negWon(res.cardExtraDeduction)}</td></tr>`
+        : "";
+      const focusCreditReceiptRow = isMedicalPage
+        ? `<tr><th>└ 의료비 세액공제 (국세)</th><td id="res-ye-medical-credit">${negWon(res.medicalCredit)}</td></tr>`
+        : isRentPage
+          ? `<tr><th>└ 월세 세액공제 (국세)</th><td id="res-ye-rent-credit">${negWon(res.rentCredit)}</td></tr>`
+          : "";
+
       return `
         <section class="calc-grid">
           <div class="sheet">
@@ -51,7 +233,7 @@ module.exports = function buildExtendedPages(ctx) {
             <p class="calc-note">꼭 넣을 값은 연간 총급여 하나입니다. 나머지 공제 항목은 해당할 때만 입력하세요.</p>
             <div class="field">
               <label for="ye-gross">연간 총급여 (비과세 제외)</label>
-              <div class="input-wrap"><input id="ye-gross" type="number" min="0" step="100" value="${defaultGrossManwon}" /><span class="input-unit">만 원</span></div>
+              <div class="input-wrap"><input id="ye-gross" type="number" inputmode="numeric" min="0" step="100" value="${defaultGrossManwon}" /><span class="input-unit">만 원</span></div>
               <div class="preset-row" id="ye-presets">
                 <button type="button" class="chip-btn" data-preset="3500">3,500만</button>
                 <button type="button" class="chip-btn" data-preset="5000">5,000만</button>
@@ -59,58 +241,12 @@ module.exports = function buildExtendedPages(ctx) {
                 <button type="button" class="chip-btn" data-preset="10000">1억</button>
               </div>
             </div>
-            <div class="field-row">
-              <div class="field">
-                <label for="ye-deps">인적공제 (본인 포함)</label>
-                <div class="input-wrap"><input id="ye-deps" type="number" min="1" max="11" step="1" value="1" /><span class="input-unit">명</span></div>
-              </div>
-              <div class="field">
-                <label for="ye-children">자녀세액공제 대상</label>
-                <div class="input-wrap"><input id="ye-children" type="number" min="0" max="5" step="1" value="0" /><span class="input-unit">명</span></div>
-              </div>
-            </div>
-            <div class="field-row">
-              <div class="field">
-                <label for="ye-credit">신용카드 사용액</label>
-                <div class="input-wrap"><input id="ye-credit" type="number" min="0" step="100" value="1200" /><span class="input-unit">만 원</span></div>
-              </div>
-              <div class="field">
-                <label for="ye-debit">체크카드·현금영수증</label>
-                <div class="input-wrap"><input id="ye-debit" type="number" min="0" step="100" value="600" /><span class="input-unit">만 원</span></div>
-              </div>
-            </div>
-            <div class="field-row">
-              <div class="field">
-                <label for="ye-pension">연금저축 + IRP 납입액</label>
-                <div class="input-wrap"><input id="ye-pension" type="number" min="0" max="900" step="50" value="300" /><span class="input-unit">만 원</span></div>
-              </div>
-              <div class="field">
-                <label for="ye-rent">연간 월세 지출액 (주말부부 합산 1,000만 한도)</label>
-                <div class="input-wrap"><input id="ye-rent" type="number" min="0" step="60" value="0" /><span class="input-unit">만 원</span></div>
-              </div>
-            </div>
+            ${primaryBodyHtml}
             <details class="calc-details">
-              <summary>기납부세액 · 의료비 · 교육비(초1·2 예체능·대학생) · 기부금 추가 입력</summary>
-              <div class="field">
-                <label for="ye-prepaid">기납부세액 (소득세+지방소득세 합계, 원천징수영수증 기준 · 비워두면 간이세액표 100% 자동 추정)</label>
-                <div class="input-wrap"><input id="ye-prepaid" type="number" min="0" step="10" value="" placeholder="자동 추정" /><span class="input-unit">만 원</span></div>
-              </div>
-              <div class="field-row">
-                <div class="field">
-                  <label for="ye-medical">의료비 지출액</label>
-                  <div class="input-wrap"><input id="ye-medical" type="number" min="0" step="50" value="0" /><span class="input-unit">만 원</span></div>
-                </div>
-                <div class="field">
-                  <label for="ye-education">교육비 지출액 (초1·2 예체능·대학생 포함)</label>
-                  <div class="input-wrap"><input id="ye-education" type="number" min="0" step="50" value="0" /><span class="input-unit">만 원</span></div>
-                </div>
-              </div>
-              <div class="field">
-                <label for="ye-donation">기부금 (정치·고향사랑 외 일반 지정기부)</label>
-                <div class="input-wrap"><input id="ye-donation" type="number" min="0" step="10" value="0" /><span class="input-unit">만 원</span></div>
-              </div>
+              <summary>${detailsSummary}</summary>
+              ${detailsInnerHtml}
             </details>
-            <p class="calc-note">2026년 귀속 확정 세법 기준: 종합소득세 8단계 세율(6~45%), 자녀세액공제(만 9세 이상·2016년 이전 출생, 25·30·40만 원), 신용카드 자녀당 +50만 원 추가한도, 초등 1·2학년 예체능 학원비 15%·대학생 교육비 소득요건 폐지, 주말부부 월세 각자 공제(총급여 8,000만 이하·현행 연 1,000만 한도), 표준세액공제(13만 원)는 건강보험료 등 특별소득공제·특별세액공제·월세 세액공제를 받지 않을 때만 적용되므로, 두 방식 중 결정세액이 적은 쪽을 자동 선택합니다(홈택스와 같은 방식). ※ 2026.12.2 국회 본회의를 통과한 월세 1,400만 원 상향은 2027.1.1 이후 지급 월세분부터 적용되므로 2026 계산식에는 반영하지 않았습니다.</p>
+            <p class="calc-note">2026년 귀속 확정 세법 기준: 종합소득세 8단계 세율(6~45%), 자녀세액공제(만 9세 이상·2016년 이전 출생, 25·30·40만 원), 신용카드 자녀당 +50만 원 기본한도 확대 및 전통시장·대중교통(40%)·문화체육(30%, 총급여 7,000만 이하) 추가한도(300만/200만 원), 의료비 실손보험금 차감 및 본인·65세 이상·장애인·6세 이하 한도 없음(그 밖의 가족 연 700만 원), 초등 1·2학년 예체능 학원비 15%·대학생 교육비 소득요건 폐지, 주말부부 월세 각자 공제(총급여 8,000만 이하·현행 연 1,000만 한도), 표준세액공제(13만 원)는 건강보험료 등 특별소득공제·특별세액공제·월세 세액공제를 받지 않을 때만 적용되므로, 두 방식 중 결정세액이 적은 쪽을 자동 선택합니다(홈택스와 같은 방식). ※ 2026.12.2 국회 본회의를 통과한 월세 1,400만 원 상향은 2027.1.1 이후 지급 월세분부터 적용되므로 2026 계산식에는 반영하지 않았습니다.</p>
           </div>
           <div class="sheet receipt">
             <h2 class="sheet-title">연말정산 환급액 산출</h2>
@@ -124,9 +260,11 @@ module.exports = function buildExtendedPages(ctx) {
               <tbody>
                 <tr><th>근로소득금액</th><td id="res-ye-earned">${Calc.formatWon(res.earnedIncome)}</td></tr>
                 <tr><th>신용·체크카드 소득공제</th><td id="res-ye-card">${negWon(res.cardDeduction)}</td></tr>
+                ${cardExtraReceiptRow}
                 <tr><th>종합소득 과세표준</th><td id="res-ye-base">${Calc.formatWon(res.taxBase)} (${Math.round(res.marginalRate * 100)}% 구간)</td></tr>
                 <tr><th>산출세액</th><td id="res-ye-calc">${Calc.formatWon(res.calculatedTax)}</td></tr>
                 <tr><th>세액공제 합계</th><td id="res-ye-credit">${negWon(res.totalTaxCredit)}</td></tr>
+                ${focusCreditReceiptRow}
                 <tr><th>최종 결정세액 (지방소득세 포함)</th><td id="res-ye-det">${Calc.formatWon(res.determinedTotalTax)}</td></tr>
                 <tr><th>└ 소득세</th><td id="res-ye-det-income">${Calc.formatWon(res.determinedIncomeTax)}</td></tr>
                 <tr><th>└ 지방소득세 (소득세의 10%)</th><td id="res-ye-det-local">${Calc.formatWon(res.determinedLocalTax)}</td></tr>
@@ -686,7 +824,7 @@ module.exports = function buildExtendedPages(ctx) {
               </div>
               <p class="subtitle">${tp.sub}</p>
             </header>
-            ${renderWidget(tp.defGross)}
+            ${renderWidget(tp.defGross, tp.slug)}
             ${renderAdSlot("pseoMid")}
             ${tp.table}
             ${tp.extraHtml || ""}
