@@ -636,7 +636,7 @@ function renderLayout({
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />
   <meta name="twitter:image:alt" content="${escapeHtml(ogImageAlt)}" />
-  <link rel="stylesheet" href="/assets/styles.css?v=20261214" />
+  <link rel="stylesheet" href="/assets/styles.css?v=20261216" />
   ${ga4Head}
   ${clarityHead}
   ${adsenseHead}
@@ -745,9 +745,9 @@ function renderLayout({
 
   <script src="/assets/wage-tax-table-2026.js"></script>
   <script src="/assets/calculators.js"></script>
-  <script src="/assets/calculators-ext.js"></script>
+  <script src="/assets/calculators-ext.js?v=20261216"></script>
   <script src="/assets/app.js?v=20261214"></script>
-  <script src="/assets/app-ext.js"></script>
+  <script src="/assets/app-ext.js?v=20261216"></script>
 </body>
 </html>`;
 }

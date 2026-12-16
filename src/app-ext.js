@@ -26,9 +26,16 @@
       { param: "children", id: "ye-children" },
       { param: "credit", id: "ye-credit" },
       { param: "debit", id: "ye-debit" },
+      { param: "market", id: "ye-market" },
+      { param: "transit", id: "ye-transit" },
+      { param: "culture", id: "ye-culture" },
       { param: "pension", id: "ye-pension" },
       { param: "rent", id: "ye-rent" },
+      { param: "rentM", id: "ye-rent-monthly" },
+      { param: "rentMo", id: "ye-rent-months" },
+      { param: "medUnlim", id: "ye-medical-unlimited" },
       { param: "medical", id: "ye-medical" },
+      { param: "medIns", id: "ye-medical-insurance" },
       { param: "education", id: "ye-education" },
       { param: "donation", id: "ye-donation" }
     ];
@@ -43,9 +50,16 @@
         children: num("ye-children"),
         creditCard: num("ye-credit") * 10000,
         debitCash: num("ye-debit") * 10000,
+        traditionalMarket: num("ye-market") * 10000,
+        publicTransit: num("ye-transit") * 10000,
+        cultureSports: num("ye-culture") * 10000,
         pensionIrp: num("ye-pension") * 10000,
         monthlyRentAnnual: num("ye-rent") * 10000,
+        monthlyRentMonthly: num("ye-rent-monthly") * 10000,
+        monthlyRentMonths: num("ye-rent-months", 12),
         medical: num("ye-medical") * 10000,
+        medicalUnlimited: num("ye-medical-unlimited") * 10000,
+        medicalInsurance: num("ye-medical-insurance") * 10000,
         education: num("ye-education") * 10000,
         donation: num("ye-donation") * 10000
       });
@@ -61,7 +75,15 @@
         "결정세액 " + Calc.formatWon(res.determinedTotalTax) + "(지방소득세 포함) · 기납부세액 " + Calc.formatWon(res.prepaidTax) + "(지방소득세 포함)"
       );
       setText("res-ye-earned", Calc.formatWon(res.earnedIncome));
-      setText("res-ye-card", negWon(res.cardDeduction));
+      setText(
+        "res-ye-card",
+        res.cardExtraDeduction > 0
+          ? negWon(res.cardDeduction) + " (기본 " + Calc.formatWon(res.cardBasicDeduction) + " + 추가 " + Calc.formatWon(res.cardExtraDeduction) + ")"
+          : negWon(res.cardDeduction)
+      );
+      setText("res-ye-card-extra", negWon(res.cardExtraDeduction));
+      setText("res-ye-rent-credit", negWon(res.rentCredit));
+      setText("res-ye-medical-credit", negWon(res.medicalCredit));
       setText("res-ye-base", Calc.formatWon(res.taxBase) + " (" + Math.round(res.marginalRate * 100) + "% 구간)");
       setText("res-ye-calc", Calc.formatWon(res.calculatedTax));
       setText("res-ye-credit", negWon(res.totalTaxCredit));
@@ -75,6 +97,79 @@
           ? "기납부세액보다 결정세액이 적어 약 " + Calc.formatWon(res.refundAmount) + " 환급이 예상됩니다."
           : "기납부세액보다 결정세액이 많아 약 " + Calc.formatWon(Math.abs(res.refundAmount)) + " 추가 납부가 예상됩니다."
       );
+
+      // 전용 입력 칸 실시간 안내 문구
+      if ($("ye-card-hint")) {
+        setText(
+          "ye-card-hint",
+          res.gross > 70000000
+            ? "총급여 7,000만 원 초과자는 전통시장·대중교통 40% 추가한도 최대 200만 원 적용 (문화체육 별도 30%·추가한도 제외, 일반 카드 칸에 합산)"
+            : "기본 한도(300만~400만 원) 초과 시 전통시장·대중교통 40% + 문화체육 30% 합산 최대 300만 원 추가 공제"
+        );
+      }
+      if ($("ye-medical-hint")) {
+        const medThreshold = Math.floor(res.gross * 0.03);
+        setText(
+          "ye-medical-hint",
+          "총급여 3% 문턱 " +
+            Calc.formatWon(medThreshold) +
+            " · 실손 차감 후 의료비 " +
+            Calc.formatWon(res.netMedicalTotal) +
+            " · 공제대상 " +
+            Calc.formatWon(res.medicalEligible)
+        );
+      }
+      if ($("ye-rent-hint")) {
+        const rateLabel = res.gross <= 55000000 ? "17%" : "15%";
+        if (res.gross > 80000000) {
+          setText("ye-rent-hint", "총급여 8,000만 원 초과자는 월세 세액공제 대상에서 제외됩니다.");
+        } else if (num("ye-rent-monthly") > 0) {
+          const mo = Math.min(12, Math.max(0, Math.floor(num("ye-rent-months", 12))));
+          setText(
+            "ye-rent-hint",
+            "월 " +
+              Calc.formatWon(num("ye-rent-monthly") * 10000) +
+              " × " +
+              mo +
+              "개월 = 연 " +
+              Calc.formatWon(res.effectiveMonthlyRentAnnual) +
+              " 적용 (연 1,000만 원 한도 · " +
+              rateLabel +
+              ")"
+          );
+        } else if (num("ye-rent") > 0) {
+          setText(
+            "ye-rent-hint",
+            "연간 총액 " + Calc.formatWon(res.effectiveMonthlyRentAnnual) + " 적용 (연 1,000만 원 한도 · " + rateLabel + ")"
+          );
+        } else {
+          setText(
+            "ye-rent-hint",
+            "월세 월액×낸 개월 수 또는 연간 총액 중 하나만 입력하세요 (2026 연 1,000만 원 한도 · " + rateLabel + ")."
+          );
+        }
+      }
+    }
+
+    // 월세 월액×개월 수 vs 연간 총액 상호 배타 처리 (둘 중 하나 입력)
+    const rentAnnualEl = $("ye-rent");
+    const rentMonthlyEl = $("ye-rent-monthly");
+    const rentMonthsEl = $("ye-rent-months");
+    if (rentAnnualEl && rentMonthlyEl) {
+      const clearAnnualIfMonthly = () => {
+        if (num("ye-rent-monthly") > 0) rentAnnualEl.value = "0";
+      };
+      const clearMonthlyIfAnnual = () => {
+        if (num("ye-rent") > 0) rentMonthlyEl.value = "0";
+      };
+      rentMonthlyEl.addEventListener("input", clearAnnualIfMonthly);
+      rentMonthlyEl.addEventListener("change", clearAnnualIfMonthly);
+      if (rentMonthsEl) {
+        rentMonthsEl.addEventListener("input", clearAnnualIfMonthly);
+        rentMonthsEl.addEventListener("change", clearAnnualIfMonthly);
+      }
+      rentAnnualEl.addEventListener("input", clearMonthlyIfAnnual);
+      rentAnnualEl.addEventListener("change", clearMonthlyIfAnnual);
     }
 
     restoreParams(fields);

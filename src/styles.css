@@ -1030,6 +1030,65 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
 }
 .calc-details[open] summary { margin-bottom: 12px; }
 .calc-details:last-child { margin-bottom: 0; }
+.detail-focus-box {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--blue-border);
+  border-radius: 12px;
+  background: var(--blue-tint);
+}
+.detail-focus-box > legend {
+  padding: 0 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--blue-hover);
+  line-height: 1.35;
+}
+.detail-focus-box .field {
+  margin-bottom: 14px;
+}
+.detail-focus-box .field label {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.detail-focus-box .input-wrap input[type="number"] {
+  background: var(--surface);
+  min-height: 46px;
+  font-size: max(1rem, 1em);
+}
+.detail-hint {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.detail-sub-group {
+  margin: 14px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.detail-sub-title {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.detail-sub-group .field {
+  margin-bottom: 12px;
+}
+.detail-sub-group .field label {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+@media (max-width: 440px) {
+  .detail-focus-box {
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .detail-focus-box > legend {
+    font-size: 0.8rem;
+  }
+}
 .field[hidden],
 .sub-field[hidden] { display: none; }
 .sub-field { margin-top: 10px; }
