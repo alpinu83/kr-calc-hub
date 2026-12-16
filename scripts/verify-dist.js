@@ -98,6 +98,7 @@ function verify() {
     "welfare/2027-livelihood-housing/index.html",
     "guide/index.html",
     "guide/refund-decreased/index.html",
+    "guide/year-end-tax-schedule-2026/index.html",
     "assets/styles.css",
     "assets/wage-tax-table-2026.js",
     "assets/calculators.js",
@@ -196,6 +197,7 @@ function verify() {
   // 궁금한 세금(FAQ): 목록·글은 색인, 홈과 관련 계산기에 연결
   assert(sitemap.includes(`<loc>${BASE_URL}/guide/</loc>`), "Sitemap missing /guide/");
   assert(sitemap.includes(`<loc>${BASE_URL}/guide/refund-decreased/</loc>`), "Sitemap missing /guide/refund-decreased/");
+  assert(sitemap.includes(`<loc>${BASE_URL}/guide/year-end-tax-schedule-2026/</loc>`), "Sitemap missing /guide/year-end-tax-schedule-2026/");
   const guideHtml = fs.readFileSync(path.join(DIST, "guide/refund-decreased/index.html"), "utf8");
   assert(!guideHtml.includes('content="noindex'), "Guide article must be indexable");
   assert(guideHtml.includes('"@type":"Article"') || guideHtml.includes('"@type": "Article"'), "Guide article must use Article JSON-LD");
