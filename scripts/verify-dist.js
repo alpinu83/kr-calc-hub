@@ -198,6 +198,8 @@ function verify() {
   assert(sitemap.includes(`<loc>${BASE_URL}/guide/</loc>`), "Sitemap missing /guide/");
   assert(sitemap.includes(`<loc>${BASE_URL}/guide/refund-decreased/</loc>`), "Sitemap missing /guide/refund-decreased/");
   assert(sitemap.includes(`<loc>${BASE_URL}/guide/year-end-tax-schedule-2026/</loc>`), "Sitemap missing /guide/year-end-tax-schedule-2026/");
+assert(sitemap.includes(`<loc>${BASE_URL}/guide/college-student-year-end-tax-2026/</loc>`), "Sitemap missing /guide/college-student-year-end-tax-2026/");
+assert(sitemap.includes(`<loc>${BASE_URL}/guide/year-end-tax-refund-date-2026/</loc>`), "Sitemap missing /guide/year-end-tax-refund-date-2026/");
   const guideHtml = fs.readFileSync(path.join(DIST, "guide/refund-decreased/index.html"), "utf8");
   assert(!guideHtml.includes('content="noindex'), "Guide article must be indexable");
   assert(guideHtml.includes('"@type":"Article"') || guideHtml.includes('"@type": "Article"'), "Guide article must use Article JSON-LD");
