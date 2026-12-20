@@ -330,7 +330,9 @@ function guideCard(gd, withMeta) {
 function renderRelatedGuides(routePath) {
   const seg = String(routePath || "").split("/").filter(Boolean)[0];
   if (!seg || seg === "guide" || !GUIDES.length) return "";
-  const list = GUIDES.filter((gd) => gd.calc === seg || (gd.alsoCalcs || []).includes(seg)).slice(0, 3);
+  const list = GUIDES.filter((gd) => gd.calc === seg)
+    .concat(GUIDES.filter((gd) => gd.calc !== seg && (gd.alsoCalcs || []).includes(seg)))
+    .slice(0, 4);
   if (!list.length) return "";
   return `
     <section class="section-block" data-related-guides aria-label="관련 ${GUIDE_LABEL}">
@@ -427,6 +429,8 @@ const CALC_MENU_GROUPS = [
     ]
   }
 ];
+/* 주제별 계산기 수: 상단 메뉴(CALC_MENU_GROUPS) 항목 수에서 계산. 홈·메뉴·소개·404·RSS 표기를 이 값 하나로 맞춥니다. */
+const CALC_TOTAL = CALC_MENU_GROUPS.reduce((n, g) => n + g.items.length, 0);
 
 function renderLayout({
   routePath,
@@ -532,7 +536,7 @@ function renderLayout({
   }
 
   const navItems = [
-    { id: "home", label: "전체 20종", href: "/" },
+    { id: "home", label: `전체 ${CALC_TOTAL}종`, href: "/" },
     { id: "year-end-tax", label: "연말정산", href: "/year-end-tax/" },
     { id: "salary", label: "연봉", href: "/salary/" },
     { id: "business-tax", label: "종소세", href: "/business-tax/" },
@@ -602,7 +606,7 @@ function renderLayout({
     DATA.monetization && DATA.monetization.adsensePublisherId
       ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${escapeHtml(DATA.monetization.adsensePublisherId)}" crossorigin="anonymous"></script>`
       : "";
-  const ogImageAlt = `${DATA.year} ${DATA.siteName} · 한국 세금·금융·노동 20종 실시간 계산기`;
+  const ogImageAlt = `${DATA.year} ${DATA.siteName} · 한국 세금·금융·노동 ${CALC_TOTAL}종 실시간 계산기`;
   const jsonLdSafe = JSON.stringify(jsonLdGraph).replace(/<\//g, "<\\/");
 
   return `<!DOCTYPE html>
@@ -693,7 +697,7 @@ function renderLayout({
     <div class="drawer-panel">
       <div class="drawer-head">
         <div>
-          <strong id="drawer-title">전체 계산기 20종</strong>
+          <strong id="drawer-title">전체 계산기 ${CALC_TOTAL}종</strong>
           <span class="drawer-sub">${DATA.year} 법령 기준 · 무료 즉시 계산</span>
         </div>
         <button type="button" class="drawer-close-btn" id="drawer-close-btn" aria-label="메뉴 닫기">×</button>
@@ -3084,7 +3088,7 @@ function buildHomePage() {
     renderLayout({
       routePath: "/",
       title: `${DATA.siteTagline}`,
-      description: `${DATA.year}년 한국 세금·금융 계산기 20종. 연말정산, 맞벌이 절세, 종합소득세, 연봉 실수령액, 프리랜서 3.3%, 상속세, 증여세, 부동산 양도세, 취등록세, 보유세, 부가세, 자동차세, 근로장려금까지.`,
+      description: `${DATA.year}년 한국 세금·금융 계산기 ${CALC_TOTAL}종. 연말정산, 맞벌이 절세, 종합소득세, 연봉 실수령액, 프리랜서 3.3%, 상속세, 증여세, 부동산 양도세, 취등록세, 보유세, 부가세, 자동차세, 근로장려금까지.`,
       activeNav: "home",
       priority: "1.0",
       breadcrumbs: [],
@@ -3092,7 +3096,7 @@ function buildHomePage() {
         <header class="page-head hero-head">
           <div class="page-head-row">
             <h1>${DATA.year} 세금·금융 실수령 계산기</h1>
-            <span class="meta-tag">20종 무료 · ${DATA.updatedAt} 법령 기준</span>
+            <span class="meta-tag">${CALC_TOTAL}종 무료 · ${DATA.updatedAt} 법령 기준</span>
           </div>
           <div class="home-search-wrap" role="search">
             <svg class="search-ico" width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -3256,7 +3260,7 @@ function buildHomePage() {
 
         <div class="home-search-empty" id="home-search-empty" hidden>
           <p>검색어와 일치하는 계산기가 없습니다.</p>
-          <button type="button" class="btn-ghost" id="home-search-reset">전체 20종 계산기 보기</button>
+          <button type="button" class="btn-ghost" id="home-search-reset">전체 ${CALC_TOTAL}종 계산기 보기</button>
         </div>
 
         <aside class="tips-banner" aria-label="세금별 절세 꿀팁 안내">
@@ -3307,8 +3311,12 @@ function buildHomePage() {
             <a class="matrix-pill" href="/salary/2026-vs-2025/">2026 vs 2025·2027 실수령액 비교</a>
             <a class="matrix-pill" href="/pension/2027-contribution/">2027 국민연금 보험료 계산기</a>
             <a class="matrix-pill" href="/welfare/2027-livelihood-housing/">2027 생계급여 계산 · 주거급여</a>
+            <a class="matrix-pill" href="/salary/3000-manwon/">연봉 3,000만 원 실수령액</a>
+            <a class="matrix-pill" href="/salary/4000-manwon/">연봉 4,000만 원 실수령액</a>
             <a class="matrix-pill" href="/salary/5000-manwon/">연봉 5,000만 원 실수령액</a>
             <a class="matrix-pill" href="/salary/10000-manwon/">연봉 1억 원 실수령액</a>
+            <a class="matrix-pill" href="/guide/refund-decreased/">연말정산 환급이 줄었다면 확인할 4가지</a>
+            <a class="matrix-pill" href="/guide/raise-take-home/">연봉 인상분 실수령액이 덜 느는 이유</a>
             <a class="matrix-pill" href="/car-tax/january-prepay/">자동차세 1월 연납 할인 총정리</a>
             <a class="matrix-pill" href="/car-tax/hybrid/">하이브리드 자동차세·취득세</a>
             <a class="matrix-pill" href="/car-tax/ev/">전기차 자동차세·취득세</a>
@@ -3632,7 +3640,7 @@ function buildTrustPages() {
     renderLayout({
       routePath: "/about/",
       title: "사이트 소개 · 산출 기준 및 면책고지",
-      description: `${DATA.siteName}의 ${DATA.year}년 한국 세금·금융·근로 계산기 9종 산출 기준, 공식 참고 출처 및 면책고지 안내.`,
+      description: `${DATA.siteName}의 ${DATA.year}년 한국 세금·금융·근로 계산기 ${CALC_TOTAL}종 산출 기준, 운영자·검토 방식, 공식 참고 출처 및 면책고지 안내.`,
       activeNav: "",
       priority: "0.5",
       breadcrumbs: [
@@ -3649,18 +3657,41 @@ function buildTrustPages() {
         </header>
 
         <article class="prose-sheet">
-          <h2>1. 제공 중인 9종 계산기</h2>
+          <h2>1. 제공 중인 계산기 (주제별 ${CALC_TOTAL}종)</h2>
+          <p>상단 메뉴와 홈 화면에 있는 주제별 계산기 ${CALC_TOTAL}종입니다. 모든 계산은 브라우저에서 즉시 실행되며 서버에 개인정보를 저장하지 않습니다.</p>
+          <h3>근로 · 연말정산</h3>
           <ul>
+            <li><a href="/year-end-tax/">연말정산 환급액 계산기</a> — 신용카드·연금저축·월세·의료비·교육비·자녀 세액공제를 넣어 예상 환급액 또는 추가 납부액 계산</li>
+            <li><a href="/couple-tax/">맞벌이 부부 절세 계산기</a> — 부양가족·의료비 등 공제를 부부 중 누구에게 몰아줄 때 세금이 가장 적은지 자동 비교</li>
             <li><a href="/salary/">연봉 실수령액 계산기</a> — 4대보험(국민연금·건강보험·장기요양보험·고용보험)과 소득세법 시행령 별표2 근로소득 간이세액표(2026. 2. 27. 개정) 원표 조회, 8~20세 자녀 공제, 원천징수 80/100/120%</li>
-            <li><a href="/freelancer/">프리랜서 3.3% 계산기</a> — 사업소득 원천징수(소득세 3% + 지방소득세 소득세의 10%) 정산 및 세후→세전 역산</li>
             <li><a href="/severance/">퇴직금 계산기</a> — 1일 평균임금 × 30일 × 재직일수/365 법정 퇴직금, 근속연수공제·환산급여공제 퇴직소득세, IRP 이전(과세이연) 여부</li>
             <li><a href="/unemployment/">실업급여 계산기</a> — 평균임금 60%, 상한 68,100원, 최저임금·1일 소정근로시간 연동 하한, 연령·피보험기간별 소정급여일수</li>
             <li><a href="/weekly-holiday/">주휴수당 계산기</a> — 주 15시간 이상 주휴수당, 5인 이상 사업장 연장근로 50% 가산, 월 환산 급여(주 40시간 = 209시간)</li>
-            <li><a href="/stock-tax/">해외주식 양도소득세 계산기</a> — 연간 250만 원 기본공제, 손익통산, 2026 국내시장복귀계좌(RIA) 소득공제 후 22%(양도세 20% + 지방소득세)</li>
-            <li><a href="/real-estate/">주택 취등록세 계산기</a> — 표준세율(1~3%), 조정대상지역·주택 수별 8%·12% 중과, 중과 시 교육세 0.4%·농특세 0.6/1.0%, 생애최초·출산 감면</li>
-            <li><a href="/gift-tax/">증여세 계산기</a> — 수증자 기준 10년 공제 한도, 혼인·출산 1억 공제, 세대생략 할증, 기납부세액공제, 누진세율, 신고세액공제 3%, 과세최저한 50만 원</li>
-            <li><a href="/jeonse/">전월세 전환율 계산기</a> — 보증금 차액과 전환율 기준 월세, 주택임대차보호법상 전환율 상한(기준금리 + 2%p) 자동 적용</li>
+            <li><a href="/eitc/">근로·자녀장려금 계산기</a> — 단독·홑벌이·맞벌이 가구별 소득 기준(맞벌이 4,400만 원 확대 기준)으로 예상 수령액 계산</li>
           </ul>
+          <h3>사업 · 프리랜서</h3>
+          <ul>
+            <li><a href="/business-tax/">종합소득세 계산기</a> — 단순경비율, 노란우산공제, 3.3% 원천징수 세액 정산으로 5월 신고 예상 세액·환급액 계산</li>
+            <li><a href="/freelancer/">프리랜서 3.3% 계산기</a> — 사업소득 원천징수(소득세 3% + 지방소득세 소득세의 10%) 정산 및 세후→세전 역산</li>
+            <li><a href="/vat/">부가가치세(VAT) 계산기</a> — 공급가액과 부가세 10% 역산, 일반·간이과세자 납부세액 계산</li>
+            <li><a href="/other-income/">기타소득세 계산기</a> — 강연료·원고료 등 필요경비 60% 공제 뒤 8.8% 원천징수, 300만 원 이하 분리과세 선택</li>
+          </ul>
+          <h3>부동산 · 차량</h3>
+          <ul>
+            <li><a href="/real-estate/">주택 취등록세 계산기</a> — 표준세율(1~3%), 조정대상지역·주택 수별 8%·12% 중과, 중과 시 교육세 0.4%·농특세 0.6/1.0%, 생애최초·출산 감면</li>
+            <li><a href="/transfer-tax/">부동산 양도소득세 계산기</a> — 1세대 1주택 12억 원 비과세, 장기보유특별공제(최대 80%) 반영</li>
+            <li><a href="/holding-tax/">보유세 계산기</a> — 재산세(2026년 1주택 공정시장가액비율 43~45% 특례)와 종합부동산세(1주택 12억 원 공제)</li>
+            <li><a href="/jeonse/">전월세 전환율 계산기</a> — 보증금 차액과 전환율 기준 월세, 주택임대차보호법상 전환율 상한(기준금리 + 2%p) 자동 적용</li>
+            <li><a href="/car-tax/">자동차세·취득세 계산기</a> — 배기량·차령별 자동차세, 1월 연납 할인, 전기차·하이브리드 감면</li>
+          </ul>
+          <h3>투자 · 상속 · 증여</h3>
+          <ul>
+            <li><a href="/stock-tax/">해외주식 양도소득세 계산기</a> — 연간 250만 원 기본공제, 손익통산, 2026 국내시장복귀계좌(RIA) 소득공제 후 22%(양도세 20% + 지방소득세)</li>
+            <li><a href="/financial-tax/">금융소득종합과세 계산기</a> — 이자·배당 연 2,000만 원 초과분의 추가 세액과 건강보험료 영향 확인</li>
+            <li><a href="/gift-tax/">증여세 계산기</a> — 수증자 기준 10년 공제 한도, 혼인·출산 1억 공제, 세대생략 할증, 기납부세액공제, 누진세율, 신고세액공제 3%, 과세최저한 50만 원</li>
+            <li><a href="/inheritance-tax/">상속세 계산기</a> — 일괄공제 5억 원, 배우자공제, 금융재산공제 반영</li>
+          </ul>
+          <p>주제별 계산기에서 한 항목만 따로 계산하는 세부 계산기도 있습니다: 연말정산 <a href="/year-end-tax/card-deduction/">신용카드</a>·<a href="/year-end-tax/pension-irp/">연금저축·IRP</a>·<a href="/year-end-tax/monthly-rent/">월세</a>·<a href="/year-end-tax/medical-deduction/">의료비</a>·<a href="/year-end-tax/education-deduction/">교육비</a>·<a href="/year-end-tax/child-credit/">자녀</a> 공제, <a href="/year-end-tax/mid-year/">중도퇴사·이직 연말정산</a>, <a href="/year-end-tax/couple-deduction/">맞벌이 항목별 몰아주기</a>, <a href="/severance/retirement-tax/">세후 퇴직금</a>, <a href="/salary/2026-vs-2025/">2026·2025 실수령액 비교</a>, <a href="/pension/2027-contribution/">2027 국민연금 보험료</a>, <a href="/welfare/2027-livelihood-housing/">2027 생계·주거급여 모의계산</a>, <a href="/weekly-holiday/2027-minimum-wage/">2027 최저임금 월급</a>.</p>
 
           <h2>2. 세율·요율 공식 참고 출처</h2>
           <p>모든 계산 로직은 대한민국 관계 기관의 공개 법령과 고시 자료를 바탕으로 주기적으로 점검합니다.</p>
@@ -3677,7 +3708,9 @@ function buildTrustPages() {
           <h2>3. 면책고지 (Disclaimer)</h2>
           <p>${escapeHtml(DATA.siteName)}의 모든 계산 결과는 일반적인 법정 요율을 적용한 <strong>참고용 추정치</strong>입니다. 비과세 항목 구성, 부양가족·자녀 세액공제, 생애최초·신혼부부 감면, 조정대상지역 여부, 과거 10년 내 합산 증여 이력 등 개인별 특수 조건에 따라 실제 신고·납부 세액과 차이가 발생할 수 있습니다. 실제 세무 신고나 계약 결정 전에는 반드시 관할 세무서, 홈택스 모의계산 또는 세무 전문가의 확인을 받으시기 바랍니다.</p>
 
-          <h2>4. 오류 제보 및 문의</h2>
+          <h2>4. 운영자와 문의</h2>
+          <p>이 사이트는 GM Corporation이 운영합니다. 계산기와 해설 글만 제공하며, 세무 상담·대리 신고·회원 가입 서비스는 하지 않습니다.</p>
+          <p>궁금한 세금(FAQ) 글에는 작성일과 최종 확인일을 적고, 근거로 쓴 국세청 자료와 법령 원문 링크를 글에 함께 붙입니다. 세율이나 일정이 바뀌면 글과 계산기를 고친 뒤 최종 확인일을 새로 적습니다.</p>
           <p>계산 공식 오류 제보, 신규 계산기 제안, 세율 개정 반영 요청은 이메일로 보내주시면 확인 후 반영합니다. 문의: ${contactLink}</p>
         </article>
       `
@@ -3733,7 +3766,7 @@ function buildTrustPages() {
     renderLayout({
       routePath: "/404.html",
       title: "페이지를 찾을 수 없습니다 (404)",
-      description: `요청하신 페이지를 찾을 수 없습니다. ${DATA.siteName} 20종 계산기 목록으로 이동해 주세요.`,
+      description: `요청하신 페이지를 찾을 수 없습니다. ${DATA.siteName} ${CALC_TOTAL}종 계산기 목록으로 이동해 주세요.`,
       activeNav: "",
       includeInSitemap: false,
       breadcrumbs: [{ label: "홈", href: "/" }, { label: "404", href: "/404.html" }],
@@ -3746,7 +3779,7 @@ function buildTrustPages() {
         </section>
 
         <section class="section-block">
-          <h2>전체 20종 계산기 바로가기</h2>
+          <h2>전체 ${CALC_TOTAL}종 계산기 바로가기</h2>
           <div class="link-matrix">
             <a class="matrix-pill" href="/year-end-tax/">연말정산 환급액</a>
             <a class="matrix-pill" href="/couple-tax/">맞벌이 절세</a>
@@ -3800,7 +3833,7 @@ ${GENERATED_URLS.map(
   <channel>
     <title>${escapeHtml(DATA.siteName)} · ${escapeHtml(DATA.siteTagline)}</title>
     <link>${escapeHtml(BASE_URL)}/</link>
-    <description>${escapeHtml(DATA.year + "년 한국 세금·금융·근로 실수령 계산기 20종 및 절세 가이드")}</description>
+    <description>${escapeHtml(DATA.year + "년 한국 세금·금융·근로 실수령 계산기 " + CALC_TOTAL + "종 및 절세 가이드")}</description>
     <language>ko</language>
     <lastBuildDate>${pubDate}</lastBuildDate>
     <atom:link href="${escapeHtml(BASE_URL)}/rss.xml" rel="self" type="application/rss+xml" />
@@ -3843,7 +3876,7 @@ Sitemap: ${BASE_URL}/sitemap.xml
   // llms.txt (AI Search / GEO discovery guide for ChatGPT, Perplexity, Gemini, Claude)
   const llmsTxt = `# ${DATA.siteName} (${BASE_URL})
 
-> 2026년 대한민국 현행 세법·지방세법·4대보험 고시 기준 무료 한국 세금·금융·근로 실수령 계산기 20종 및 절세 가이드 허브입니다. 모든 계산은 브라우저에서 즉시 실행되며 서버에 개인정보를 저장하지 않습니다.
+> 2026년 대한민국 현행 세법·지방세법·4대보험 고시 기준 무료 한국 세금·금융·근로 실수령 계산기 ${CALC_TOTAL}종 및 절세 가이드 허브입니다. 모든 계산은 브라우저에서 즉시 실행되며 서버에 개인정보를 저장하지 않습니다.
 
 - 최종 법령 대조일: ${SITEMAP_LASTMOD}
 - 사이트맵: ${BASE_URL}/sitemap.xml
