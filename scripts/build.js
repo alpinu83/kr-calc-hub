@@ -332,7 +332,7 @@ function renderRelatedGuides(routePath) {
   if (!seg || seg === "guide" || !GUIDES.length) return "";
   const list = GUIDES.filter((gd) => gd.calc === seg)
     .concat(GUIDES.filter((gd) => gd.calc !== seg && (gd.alsoCalcs || []).includes(seg)))
-    .slice(0, 6);
+    .slice(0, 8);
   if (!list.length) return "";
   return `
     <section class="section-block" data-related-guides aria-label="관련 ${GUIDE_LABEL}">
