@@ -3857,6 +3857,8 @@ ${rssItems
 Allow: /
 
 Sitemap: ${BASE_URL}/sitemap.xml
+
+#DaumWebMasterTool:f590ce6167da9d4af32aaccb4a38c99dd0c4e41769b0fc4d12f7dba5dbea8fc2:ANvGM16H7lreemQleAEgWQ==
 `;
   fs.writeFileSync(path.join(DIST, "robots.txt"), robotsTxt, "utf8");
 
