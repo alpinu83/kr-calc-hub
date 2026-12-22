@@ -372,6 +372,7 @@ assert(sitemap.includes(`<loc>${BASE_URL}/guide/job-change-year-end-tax-2026/</l
 
   const robots = fs.readFileSync(path.join(DIST, "robots.txt"), "utf8");
   assert(robots.includes(`Sitemap: ${BASE_URL}/sitemap.xml`), "robots.txt sitemap mismatch");
+  assert(robots.includes("#DaumWebMasterTool:"), "robots.txt Daum webmaster verify line missing");
 
   console.log(
     `Verified ${htmlFiles.length} HTML pages, ${checkedLinks} internal links, JSON-LD, sitemap.xml, rss.xml, and robots.txt — 0 issues!`
